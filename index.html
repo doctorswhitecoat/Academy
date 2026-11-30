@@ -59,7 +59,7 @@ const GATE=["dash","read","revise","practice","test","support"];
 async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){await signOut(auth);location.hash="#/";return}
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
 if(!window.loaded){window.loaded=1;Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};render()}).catch(()=>{})}
-nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v11"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
+nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v12"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""){try{const a=await getDocs(query(collection(db,"announcements"),limit(3)));$("#an").innerHTML=a.docs.map(d=>`<div class="card"><b>${esc(d.data().title)}</b><p>${esc(d.data().text)}</p></div>`).join("")}catch{}}
 if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);if(!c.user.emailVerified){await signOut(auth);m(note("Verify your email first (check inbox/spam), then log in.","err"))}else location.hash="#/dash"}catch{m(note("Login failed.","err"))}};
@@ -85,10 +85,20 @@ const shot=await shrink($("#sc").files[0]);const b=writeBatch(db);b.set(doc(db,"
 b.set(doc(collection(db,"payments")),{uid:user.uid,name:me.name,method:$("#mt").value,senderName:$("#sn").value.slice(0,80),senderPhone:$("#sp").value.slice(0,20),txnRef:tx,amount:+$("#am").value||0,paidAt:$("#pd").value,screenshot:shot,policyVersion:"v1",policyAcceptedAt:Timestamp.now(),status:"pending",createdAt:Timestamp.now()});
 await b.commit();m(note("Submitted. Access activates only after the admin verifies the payment.","ok"))}catch(e){m(note("Could not submit. This transaction ID may already be used.","err"))}}},
 async read(){await lib("read","Read")},async revise(){await lib("revise","Revise")},
-async practice(){let qs=[];try{qs=await rows("questions")}catch{}if(!qs.length)return set(`<h2>Practice</h2>${note(acc()==="none"||acc()==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
-const subs=[...new Set(qs.map(q=>q.subject))];set(`<h2>Practice</h2><label>Subject<select id="sb">${subs.map(s=>`<option>${esc(s)}</option>`).join("")}</select></label><label>Chapter<select id="ch"></select></label><button class="btn" id="st">Start</button><div id="q"></div>`);
-const fill=()=>$("#ch").innerHTML=[...new Set(qs.filter(q=>q.subject===$("#sb").value).map(q=>q.chapter))].map(c=>`<option>${esc(c)}</option>`).join("");fill();$("#sb").onchange=fill;
-$("#st").onclick=()=>{const L=qs.filter(q=>q.subject===$("#sb").value&&q.chapter===$("#ch").value);let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");const q=L[i];
+async practice(){const a=acc(),pre=a==="preview";
+if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none"||a==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
+let idx=null,qs=null,chs=[];
+try{const s=await getDoc(doc(db,"settings","qIndex"));if(s.exists()&&Array.isArray(s.data().chapters))idx=s.data()}catch{}
+if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n})).filter(x=>x.n>0);
+else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))}
+if(!chs.length)return set(`<h2>Practice</h2>${note("No published questions yet.")}`);
+const subs=[...new Set(chs.map(x=>x.s))];set(`<h2>Practice</h2><label>Subject<select id="sb">${subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}</select></label><label>Chapter<select id="ch"></select></label><button class="btn" id="st">Start</button><div id="q"></div>`);
+const fill=()=>$("#ch").innerHTML=chs.filter(x=>x.s===$("#sb").value).map(x=>`<option value="${esc(x.c)}">${esc(x.c)} (${x.n})</option>`).join("");fill();$("#sb").onchange=fill;
+$("#st").onclick=async()=>{const sj=$("#sb").value,cp=$("#ch").value;let L;
+if(qs)L=qs.filter(q=>q.subject===sj&&q.chapter===cp);
+else{$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';try{L=await rows("questions",where("subject","==",sj),where("chapter","==",cp))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}}
+if(!L.length)return $("#q").innerHTML=note("No questions found in this chapter.");
+let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");const q=L[i];
 $("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
 document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{document.querySelectorAll(".opt").forEach(x=>{x.disabled=1;if(+x.dataset.k===q.correct)x.classList.add("good")});if(+b.dataset.k!==q.correct)b.classList.add("wrong");
 $("#fe").innerHTML=note((+b.dataset.k===q.correct?"Correct. ":"Incorrect. ")+(q.explanation||""),+b.dataset.k===q.correct?"ok":"err")+`<button class="btn" id="nx">Next</button>`;$("#nx").onclick=()=>{i++;show()}})};show()}},
@@ -105,13 +115,17 @@ set(`<h2>Student Support</h2><div class="card"><label>Category<select id="ct">${
 <h2>Your tickets</h2>${L.map(t=>`<details><summary>#${t.id.slice(0,6).toUpperCase()} ${esc(t.subject)} <span class="pill">${esc(t.status)}</span></summary>${t.messages.map(x=>`<p><b>${x.from}:</b> ${esc(x.text)}</p>`).join("")}<input data-r="${t.id}" placeholder="Reply"><button class="btn" data-s="${t.id}">Send reply</button></details>`).join("")||"<p>None.</p>"}`);
 $("#go").onclick=async()=>{if(!$("#sj").value||!$("#ms").value)return;await addDoc(collection(db,"tickets"),{uid:user.uid,name:me.name,category:$("#ct").value,subject:$("#sj").value.slice(0,120),status:"new",messages:[{from:"student",text:$("#ms").value.slice(0,2000),at:new Date().toISOString()}],createdAt:Timestamp.now()});render()};
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{const v=document.querySelector(`[data-r="${b.dataset.s}"]`).value;if(!v)return;await updateDoc(doc(db,"tickets",b.dataset.s),{messages:arrayUnion({from:"student",text:v.slice(0,2000),at:new Date().toISOString()}),status:"new"});render()})}};
-async function lib(sec,name){let it=[];try{it=await rows("items",where("section","==",sec))}catch{}
+async function lib(sec,name){const a=acc(),pre=a==="preview";let it=[],idx=null;
+if(["paid","preview"].includes(a)){try{const s=await getDoc(doc(db,"settings","iIndex"));if(s.exists()&&Array.isArray(s.data().items))idx=s.data()}catch{}
+if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,chunks:x.ch}));
+else{try{it=await rows("items",where("section","==",sec))}catch{it=[]}}}
 if(!it.length)return set(`<h2>${name}</h2>${note(acc()==="none"||acc()==="expired"?"Start the preview or buy access to read.":"No published material yet.")}`);
 set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
 $("#ls").innerHTML=Object.entries(g).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
-document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const x=it.find(y=>y.id===b.dataset.i);if(x.kind==="pdf"){showPdf(x);return}$("#vw").innerHTML=`<div class="card"><h3>${esc(x.title)}</h3><div class="body">${esc(x.body)}</div></div>`;$("#vw").scrollIntoView()})};draw();$("#sr").oninput=draw}
+document.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const x=it.find(y=>y.id===b.dataset.i);if(x.kind==="pdf"){showPdf(x);return}
+if(x.body===undefined){$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}}
+$("#vw").innerHTML=`<div class="card"><h3>${esc(x.title)}</h3><div class="body">${esc(x.body)}</div></div>`;$("#vw").scrollIntoView()})};draw();$("#sr").oninput=draw}
 
-let pdfReady;function pdfLib(){return pdfReady??=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";s.onload=async()=>{try{const w=await(await fetch("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js")).text();window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([w],{type:"text/javascript"}));ok()}catch(e){no(e)}};s.onerror=no;document.head.appendChild(s)})}
 let pdfTok=0,pdfOpen=false,curPdf=null;
 function killPdf(){pdfTok++;const o=document.getElementById("pdfv");if(o)o.remove();document.body.style.overflow="";pdfOpen=false;try{if(curPdf&&curPdf.destroy)curPdf.destroy()}catch(e){}curPdf=null}
 addEventListener("popstate",()=>{if(pdfOpen)killPdf()});
