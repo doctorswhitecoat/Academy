@@ -162,35 +162,87 @@ const pp=o.querySelector("#pp"),pg=o.querySelector("#pg");
 try{let b64="";for(let i=0;i<x.chunks;i++){const s=await getDoc(doc(db,"items",x.id,"chunks",String(i)));if(!alive())return;b64+=s.data().d;pp.innerHTML=`<div class="sp"></div>Loading ${i+1}/${x.chunks}…`}
 const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);await pdfLib();if(!alive())return;
 const pdf=await window.pdfjsLib.getDocument({data:u8}).promise;if(!alive()){try{pdf.destroy()}catch(e){}return}curPdf=pdf;pp.style.display="none";
+const scroller=o.querySelector("#pdfs");
+const renderPage=async(entry)=>{
+ if(!alive()||entry.rendered||entry.rendering)return;
+ entry.rendering=true;
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ // Supersample beyond the screen's native density for crisp small text.
+ const targetScale=Math.min(Math.max(dpr*1.5,3),4.5);
+ const pixelBudget=12_000_000;
+ const pagePixelScale=Math.sqrt(pixelBudget/Math.max(1,entry.viewport.width*entry.viewport.height));
+ const outputScale=Math.max(1,Math.min(targetScale,pagePixelScale));
+ entry.canvas.width=Math.max(1,Math.ceil(entry.viewport.width*outputScale));
+ entry.canvas.height=Math.max(1,Math.ceil(entry.viewport.height*outputScale));
+ const ctx=entry.canvas.getContext("2d",{alpha:false});
+ try{
+  const task=entry.page.render({
+   canvasContext:ctx,
+   viewport:entry.viewport,
+   transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0],
+   intent:"display",
+   background:"rgb(255,255,255)"
+  });
+  entry.task=task;
+  await task.promise;
+  if(alive()&&entry.visible)entry.rendered=true;
+  else{
+   entry.canvas.width=0;
+   entry.canvas.height=0;
+   entry.rendered=false;
+  }
+ }catch(e){
+  if(e&&e.name!=="RenderingCancelledException")throw e;
+ }finally{
+  entry.rendering=false;
+  entry.task=null;
+ }
+};
+const entries=[];
 for(let n=1;n<=pdf.numPages;n++){
  if(!alive())return;
- const p=await pdf.getPage(n);
- // Fit the page to the viewer width, then render at device pixel density
- // to keep text, equations and diagrams sharp on high-resolution screens.
- const base=p.getViewport({scale:1});
+ const page=await pdf.getPage(n);
+ const base=page.getViewport({scale:1});
  const available=Math.max(1,Math.min(pg.clientWidth||((window.innerWidth||360)-16),900)-16);
- const fitScale=available/base.width;
- const vp=p.getViewport({scale:fitScale});
- const outputScale=Math.min(window.devicePixelRatio||1,2.5);
- const c=document.createElement("canvas");
- c.width=Math.max(1,Math.floor(vp.width*outputScale));
- c.height=Math.max(1,Math.floor(vp.height*outputScale));
- c.style.width=Math.floor(vp.width)+"px";
- c.style.height=Math.floor(vp.height)+"px";
- c.style.display="block";
- c.style.maxWidth="100%";
- c.style.margin="0 auto 8px";
- c.style.background="#fff";
- pg.appendChild(c);
- const ctx=c.getContext("2d",{alpha:false});
- await p.render({
-  canvasContext:ctx,
-  viewport:vp,
-  transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0],
-  intent:"display",
-  background:"rgb(255,255,255)"
- }).promise;
-}}
+ const viewport=page.getViewport({scale:available/base.width});
+ const canvas=document.createElement("canvas");
+ canvas.style.width=Math.floor(viewport.width)+"px";
+ canvas.style.height=Math.floor(viewport.height)+"px";
+ canvas.style.display="block";
+ canvas.style.maxWidth="100%";
+ canvas.style.margin="0 auto 8px";
+ canvas.style.background="#fff";
+ pg.appendChild(canvas);
+ entries.push({page,viewport,canvas,rendered:false,rendering:false,visible:false,task:null});
+}
+if("IntersectionObserver" in window){
+ const observer=new IntersectionObserver((changes)=>{
+  for(const change of changes){
+   const entry=entries[Number(change.target.dataset.pageIndex)];
+   if(!entry)continue;
+   if(change.isIntersecting){
+    entry.visible=true;
+    renderPage(entry).catch(()=>{if(alive())pp.textContent="A page could not be rendered. Please reopen the PDF."});
+   }else if(change.intersectionRatio===0){
+    // Release canvases well outside the reading area; they will be rendered
+    // again at full quality when the student scrolls back to them.
+    entry.visible=false;
+    if(entry.rendered){
+     entry.canvas.width=0;
+     entry.canvas.height=0;
+     entry.rendered=false;
+    }
+   }
+  }
+ },{root:scroller,rootMargin:"1200px 0px",threshold:0});
+ entries.forEach((entry,index)=>{
+  entry.canvas.dataset.pageIndex=String(index);
+  observer.observe(entry.canvas);
+ });
+}else{
+ for(const entry of entries)await renderPage(entry);
+}
+}
 catch(e){if(alive()){pp.style.display="block";pp.textContent=(e&&e.message)?"Could not load this PDF: "+e.message:"Could not load this PDF. Please try again."}}}
 function runTest(t){ts={t,i:0,ans:[],mark:[],end:Date.now()+t.duration*6e4};clearInterval(ts.tm);ts.tm=setInterval(()=>{const l=ts.end-Date.now();if(l<=0){clearInterval(ts.tm);finish()}else if($("#tm"))$("#tm").textContent=Math.floor(l/6e4)+":"+String(Math.floor(l/1e3)%60).padStart(2,"0")},1000);paint()}
 function paint(){const{t,i,ans,mark}=ts,q=t.questions[i];set(`<div class="card"><b>${esc(t.title)}</b> · <span id="tm" class="pill"></span></div><div class="card"><p><b>${i+1}/${t.questions.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt ${ans[i]===k?"sel":""}" data-k="${k}">${esc(o)}</button>`).join("")}
