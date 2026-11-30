@@ -126,7 +126,32 @@ document.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const x=it.
 if(x.body===undefined){$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}}
 $("#vw").innerHTML=`<div class="card"><h3>${esc(x.title)}</h3><div class="body">${esc(x.body)}</div></div>`;$("#vw").scrollIntoView()})};draw();$("#sr").oninput=draw}
 
-let pdfTok=0,pdfOpen=false,curPdf=null;
+let pdfTok=0,pdfOpen=false,curPdf=null,pdfLibPromise=null;
+// Load PDF.js on demand. The previous version called pdfLib() without defining it,
+// so every PDF failed after its Firestore chunks had been downloaded.
+function pdfLib(){
+ if(window.pdfjsLib&&window.pdfjsLib.getDocument){
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  return Promise.resolve();
+ }
+ if(pdfLibPromise)return pdfLibPromise;
+ pdfLibPromise=new Promise((resolve,reject)=>{
+  const src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  let script=document.querySelector('script[data-pdfjs="1"]'),created=!script;
+  if(!script){script=document.createElement("script");script.src=src;script.async=true;script.dataset.pdfjs="1";}
+  const fail=()=>{if(created||script.parentNode)script.remove();pdfLibPromise=null;reject(new Error("PDF viewer library could not be downloaded. Check whether your network allows cdnjs.cloudflare.com."))};
+  script.addEventListener("load",()=>{
+   if(!window.pdfjsLib||!window.pdfjsLib.getDocument)return fail();
+   window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+   resolve();
+  },{once:true});
+  script.addEventListener("error",fail,{once:true});
+  if(window.pdfjsLib&&window.pdfjsLib.getDocument){
+   window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";resolve();
+  }else if(created)document.head.appendChild(script);
+ });
+ return pdfLibPromise;
+}
 function killPdf(){pdfTok++;const o=document.getElementById("pdfv");if(o)o.remove();document.body.style.overflow="";pdfOpen=false;try{if(curPdf&&curPdf.destroy)curPdf.destroy()}catch(e){}curPdf=null}
 addEventListener("popstate",()=>{if(pdfOpen)killPdf()});
 async function showPdf(x){killPdf();const tok=pdfTok,alive=()=>tok===pdfTok,o=document.createElement("div");o.id="pdfv";
@@ -138,7 +163,7 @@ try{let b64="";for(let i=0;i<x.chunks;i++){const s=await getDoc(doc(db,"items",x
 const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);await pdfLib();if(!alive())return;
 const pdf=await window.pdfjsLib.getDocument({data:u8}).promise;if(!alive()){try{pdf.destroy()}catch(e){}return}curPdf=pdf;pp.style.display="none";
 for(let n=1;n<=pdf.numPages;n++){if(!alive())return;const p=await pdf.getPage(n),vp=p.getViewport({scale:1.6}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;pg.appendChild(c);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
-catch(e){if(alive()){pp.style.display="block";pp.textContent="Could not load this PDF. Check your internet and try again."}}}
+catch(e){if(alive()){pp.style.display="block";pp.textContent=(e&&e.message)?"Could not load this PDF: "+e.message:"Could not load this PDF. Please try again."}}}
 function runTest(t){ts={t,i:0,ans:[],mark:[],end:Date.now()+t.duration*6e4};clearInterval(ts.tm);ts.tm=setInterval(()=>{const l=ts.end-Date.now();if(l<=0){clearInterval(ts.tm);finish()}else if($("#tm"))$("#tm").textContent=Math.floor(l/6e4)+":"+String(Math.floor(l/1e3)%60).padStart(2,"0")},1000);paint()}
 function paint(){const{t,i,ans,mark}=ts,q=t.questions[i];set(`<div class="card"><b>${esc(t.title)}</b> · <span id="tm" class="pill"></span></div><div class="card"><p><b>${i+1}/${t.questions.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt ${ans[i]===k?"sel":""}" data-k="${k}">${esc(o)}</button>`).join("")}
 <button class="btn alt" id="pr">Prev</button> <button class="btn alt" id="mk">${mark[i]?"Unmark":"Mark"} review</button> <button class="btn alt" id="nx">Next</button></div><div class="card">${t.questions.map((_,k)=>`<span class="nq ${ans[k]!=null?"a":""} ${mark[k]?"m":""}" data-n="${k}">${k+1}</span>`).join("")}<p>Answered ${ans.filter(x=>x!=null).length}/${t.questions.length}</p><button class="btn bad" id="sb">Submit test</button></div>`);
