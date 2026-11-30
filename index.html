@@ -41,7 +41,18 @@ const fb=initializeApp(CFG),auth=getAuth(fb),db=initializeFirestore(fb,{experime
 const $=s=>document.querySelector(s),app=$("#app"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SUBJ=["Biology","Chemistry","Physics","English","Logical Reasoning"];let user,me,promo={},gen={},ts;
 const note=(t,c="")=>`<div class="msg ${c}">${esc(t)}</div>`,set=h=>app.innerHTML=h;
-const acc=()=>{const a=me?.access||{},e=a.expiresAt?.toDate?.();return me?.status==="suspended"?"suspended":e&&e>new Date()?(a.type==="preview"?"preview":"paid"):e?"expired":"none"};
+const isAdm=()=>!!me&&(me.role==="admin"||me.role==="staff");
+const acc=()=>{if(isAdm())return"paid";const a=me?.access||{},e=a.expiresAt?.toDate?.();return me?.status==="suspended"?"suspended":e&&e>new Date()?(a.type==="preview"?"preview":"paid"):e?"expired":"none"};
+// ---- on-device cache (IndexedDB): repeat opens cost no Firestore reads; cleared on logout ----
+let _cdb=null;
+const copen=()=>_cdb??=new Promise(res=>{try{const r=indexedDB.open("wca-cache",1);r.onupgradeneeded=()=>r.result.createObjectStore("c");r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}});
+const ckey=k=>(user?user.uid:"x")+"|"+k;
+const cget=async k=>{try{const d=await copen();if(!d)return null;return await new Promise(res=>{const q=d.transaction("c").objectStore("c").get(ckey(k));q.onsuccess=()=>{const v=q.result;res(v&&Date.now()-v.t<1296e6?v.v:null)};q.onerror=()=>res(null)})}catch(e){return null}};
+const cset=async(k,v)=>{try{const d=await copen();if(!d)return;await new Promise(res=>{const t=d.transaction("c","readwrite");t.objectStore("c").put({t:Date.now(),v},ckey(k));t.oncomplete=()=>res();t.onerror=()=>res();t.onabort=()=>res()})}catch(e){}};
+const cdel=async k=>{try{const d=await copen();if(!d)return;await new Promise(res=>{const t=d.transaction("c","readwrite");t.objectStore("c").delete(ckey(k));t.oncomplete=()=>res();t.onerror=()=>res();t.onabort=()=>res()})}catch(e){}};
+const cclear=async()=>{try{const d=await copen();if(!d)return;await new Promise(res=>{const t=d.transaction("c","readwrite");t.objectStore("c").clear();t.oncomplete=()=>res();t.onerror=()=>res();t.onabort=()=>res()})}catch(e){}};
+const pdfKeep=k=>{try{const lk="wca-pdfs-"+(user?user.uid:"x");let a=JSON.parse(localStorage.getItem(lk)||"[]").filter(z=>z!==k);a.push(k);while(a.length>12)cdel(a.shift());localStorage.setItem(lk,JSON.stringify(a))}catch(e){}};
+const stamp=i=>i&&i.at&&i.at.toMillis?i.at.toMillis():0;
 const rows=async(c,...w)=>(await getDocs(query(collection(db,c),where("status","==","published"),...(acc()==="preview"?[where("preview","==",true)]:[]),...w))).docs.map(d=>({id:d.id,...d.data()}));
 function wm(){const t=me?`${me.name} · ${me.studentId} · ${(me.email||"").replace(/^(.).*(@.*)$/,"$1***$2")}`:"";
 const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><text x='10' y='100' font-size='15' fill='#000' transform='rotate(-25 160 90)'>${esc(t)}</text></svg>`;$("#wm").style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`}
@@ -56,12 +67,15 @@ faq:()=>`<h2>FAQs</h2>${[["How do I pay?","By JazzCash or Easypaisa, then submit
 login:()=>`<h2>Login</h2><div class="card"><label>Email<input id="e" type="email"></label><label>Password<input id="p" type="password"></label><button class="btn" id="go">Login</button> <button class="btn alt" id="rs">Reset password</button><div id="m"></div></div>`,
 register:()=>`<h2>Create account</h2><div class="card"><label>Full name<input id="n"></label><label>Email<input id="e" type="email"></label><label>Password (8+)<input id="p" type="password"></label><button class="btn" id="go">Register</button><div id="m"></div></div>`};
 const GATE=["dash","read","revise","practice","test","support"];
-async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){await signOut(auth);location.hash="#/";return}
+async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){await signOut(auth);await cclear();location.hash="#/";return}
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
-if(!window.loaded){window.loaded=1;Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};render()}).catch(()=>{})}
-nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v12"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
+if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
+if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
+nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v13"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
-if(h===""){try{const a=await getDocs(query(collection(db,"announcements"),limit(3)));$("#an").innerHTML=a.docs.map(d=>`<div class="card"><b>${esc(d.data().title)}</b><p>${esc(d.data().text)}</p></div>`).join("")}catch{}}
+if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
+let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
+if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
 if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);if(!c.user.emailVerified){await signOut(auth);m(note("Verify your email first (check inbox/spam), then log in.","err"))}else location.hash="#/dash"}catch{m(note("Login failed.","err"))}};
 $("#rs").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("#e").value);m(note("If the account exists, a reset link was sent.","ok"))}catch{m(note("Enter your email first.","err"))}}}
 if(h==="register")$("#go").onclick=async()=>{try{if($("#p").value.length<8)return m(note("Password must be 8+ characters.","err"));const c=await createUserWithEmailAndPassword(auth,$("#e").value,$("#p").value);
@@ -69,7 +83,7 @@ await setDoc(doc(db,"users",c.user.uid),{name:$("#n").value.trim().slice(0,80),e
 await sendEmailVerification(c.user);await signOut(auth);m(note("Account created. Click the link we emailed you, then log in.","ok"))}catch(e){m(note("Could not register: "+(e.code||e.message),"err"))}}}
 const V={
 async dash(){const a=acc();let pays=[];try{pays=(await getDocs(query(collection(db,"payments"),where("uid","==",user.uid)))).docs.map(d=>d.data())}catch{}
-set(`<h2>Student Profile</h2><div class="grid"><div class="card"><b>${esc(me.name)}</b><br>ID: ${esc(me.studentId)}<br>Status: <span class="pill">${a}</span>${me.access?.expiresAt?`<br>Expires: ${me.access.expiresAt.toDate().toLocaleString()}`:""}</div>
+set(`<h2>Student Profile</h2><div class="grid"><div class="card"><b>${esc(me.name)}</b><br>ID: ${esc(me.studentId)}<br>Status: <span class="pill">${isAdm()?"admin access":a}</span>${me.access?.expiresAt?`<br>Expires: ${me.access.expiresAt.toDate().toLocaleString()}`:""}</div>
 ${a==="none"?`<div class="card"><b>Free preview</b><p>48 hours of sample content.</p><button class="btn" id="pv">Activate preview</button></div>`:""}
 ${["none","expired","preview"].includes(a)?`<div class="card"><b>Full access</b><p>Pay once, ${gen.paidDays||365} days.</p><a class="btn" href="#/pay">Buy access</a></div>`:""}</div>
 <h2>Payments</h2><div class="tblw">${pays.length?`<table><tr><th>Txn</th><th>Method</th><th>PKR</th><th>Status</th></tr>${pays.map(p=>`<tr><td>${esc(p.txnRef)}</td><td>${esc(p.method)}</td><td>${esc(p.amount)}</td><td>${esc(p.status)}</td></tr>`).join("")}</table>`:"<p>No payments yet.</p>"}</div>
@@ -96,7 +110,8 @@ const subs=[...new Set(chs.map(x=>x.s))];set(`<h2>Practice</h2><label>Subject<se
 const fill=()=>$("#ch").innerHTML=chs.filter(x=>x.s===$("#sb").value).map(x=>`<option value="${esc(x.c)}">${esc(x.c)} (${x.n})</option>`).join("");fill();$("#sb").onchange=fill;
 $("#st").onclick=async()=>{const sj=$("#sb").value,cp=$("#ch").value;let L;
 if(qs)L=qs.filter(q=>q.subject===sj&&q.chapter===cp);
-else{$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';try{L=await rows("questions",where("subject","==",sj),where("chapter","==",cp))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}}
+else{const ck="q|"+stamp(idx)+"|"+sj+"|"+cp+"|"+(pre?"p":"f");L=await cget(ck);
+if(!Array.isArray(L)){$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';try{L=(await rows("questions",where("subject","==",sj),where("chapter","==",cp))).map(q=>({id:q.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||""}))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}cset(ck,L)}}
 if(!L.length)return $("#q").innerHTML=note("No questions found in this chapter.");
 let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");const q=L[i];
 $("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
@@ -106,10 +121,18 @@ async test(){const card=t=>`<div class="card"><b>${esc(t.title)}</b> <span class
 const G=[["chapter","Chapter-wise tests"],["quarter","Quarterly tests"],["mock","Mock tests"],["flp","Full-length papers"]];
 const grp=L=>L.length?G.map(([k,n])=>{const x=L.filter(t=>t.type===k).sort((a,b)=>(a.quarter||0)-(b.quarter||0)||(a.subject||"").localeCompare(b.subject||"")||a.title.localeCompare(b.title));
 return x.length?`<h3>${n}</h3>`+(k==="quarter"?[1,2,3].map(c=>{const y=x.filter(t=>t.quarter>(c-1)*4&&t.quarter<=c*4);return y.length?`<p><b>Cycle ${c} (Q${(c-1)*4+1} to Q${c*4})</b></p>`+y.map(card).join(""):""}).join(""):x.map(card).join("")):""}).join(""):note("No published tests yet.");
-let T=[],A=[];try{T=await rows("tests");A=(await getDocs(query(collection(db,"attempts"),where("uid","==",user.uid)))).docs.map(d=>d.data())}catch{}
+const pre=acc()==="preview";let T=[],tidx=null;
+if(["paid","preview"].includes(acc())){try{const s=await getDoc(doc(db,"settings","tIndex"));if(s.exists()&&Array.isArray(s.data().tests))tidx=s.data()}catch{}
+if(tidx)T=tidx.tests.filter(x=>!pre||x.pv).map(x=>({id:x.id,title:x.t,type:x.ty,quarter:x.q||null,subject:x.s,duration:x.d,negative:x.ng,questions:{length:x.n}}));
+else{try{T=await rows("tests")}catch{T=[]}}}
 set(`<h2>Tests</h2>${T.length?T.map(card).join(""):note("No published tests yet.")}
-<h2>Past attempts</h2>${A.map(a=>`<div class="card">${esc(a.title)}: <b>${a.score}</b>/${a.total} (${a.pct}%)</div>`).join("")||"<p>None yet.</p>"}`);
-document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>runTest(T.find(t=>t.id===b.dataset.t)))},
+<h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
+$("#pab").onclick=async()=>{const pa=$("#pa");pa.innerHTML='<div class="sp"></div>';try{const A=(await getDocs(query(collection(db,"attempts"),where("uid","==",user.uid)))).docs.map(d=>d.data()).sort((a,b)=>(b.at&&b.at.toMillis?b.at.toMillis():0)-(a.at&&a.at.toMillis?a.at.toMillis():0));
+pa.innerHTML=A.map(a=>`<div class="card">${esc(a.title)}: <b>${a.score}</b>/${a.total} (${a.pct}%)</div>`).join("")||"<p>None yet.</p>"}catch{pa.innerHTML=note("Could not load attempts. Try again.","err")}};
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{const t0=T.find(z=>z.id===b.dataset.t);if(!t0)return;if(Array.isArray(t0.questions)){runTest(t0);return}
+const ck="t|"+t0.id+"|"+stamp(tidx);let full=await cget(ck);
+if(!full||!Array.isArray(full.questions)){b.disabled=true;b.textContent="Loading…";try{const s=await getDoc(doc(db,"tests",t0.id)),d=s.data();full={id:t0.id,title:d.title,type:d.type,quarter:d.quarter||null,duration:d.duration,negative:d.negative||0,questions:d.questions};cset(ck,full)}catch{b.disabled=false;b.textContent="Start";alert("Could not load this test. Check your internet and try again.");return}}
+runTest(full)})},
 async support(){let L=[];try{L=(await getDocs(query(collection(db,"tickets"),where("uid","==",user.uid)))).docs.map(d=>({id:d.id,...d.data()}))}catch{}
 set(`<h2>Student Support</h2><div class="card"><label>Category<select id="ct">${["Payment issue","Login or access issue","Question-bank issue","Incorrect answer or explanation","Technical problem","Refund request","Other"].map(c=>`<option>${c}</option>`).join("")}</select></label><label>Subject<input id="sj"></label><label>Message<textarea id="ms"></textarea></label><button class="btn" id="go">Send</button><div id="m"></div></div>
 <h2>Your tickets</h2>${L.map(t=>`<details><summary>#${t.id.slice(0,6).toUpperCase()} ${esc(t.subject)} <span class="pill">${esc(t.status)}</span></summary>${t.messages.map(x=>`<p><b>${x.from}:</b> ${esc(x.text)}</p>`).join("")}<input data-r="${t.id}" placeholder="Reply"><button class="btn" data-s="${t.id}">Send reply</button></details>`).join("")||"<p>None.</p>"}`);
@@ -123,7 +146,7 @@ if(!it.length)return set(`<h2>${name}</h2>${note(acc()==="none"||acc()==="expire
 set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
 $("#ls").innerHTML=Object.entries(g).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
 document.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const x=it.find(y=>y.id===b.dataset.i);if(x.kind==="pdf"){showPdf(x);return}
-if(x.body===undefined){$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}}
+if(x.body===undefined){const bk="b|"+x.id+"|"+stamp(idx),cb=await cget(bk);if(typeof cb==="string")x.body=cb;else{$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}cset(bk,x.body)}}
 $("#vw").innerHTML=`<div class="card"><h3>${esc(x.title)}</h3><div class="body">${esc(x.body)}</div></div>`;$("#vw").scrollIntoView()})};draw();$("#sr").oninput=draw}
 
 let pdfTok=0,pdfOpen=false,curPdf=null,pdfLibPromise=null;
@@ -159,7 +182,8 @@ o.innerHTML=`<div id="pdfh"><button id="pdfb" aria-label="Back"><svg viewBox="0 
 document.body.appendChild(o);document.body.style.overflow="hidden";try{history.pushState({pdf:1},"")}catch(e){}pdfOpen=true;
 o.querySelector("#pdfb").onclick=()=>{if(history.state&&history.state.pdf)history.back();else killPdf()};
 const pp=o.querySelector("#pp"),pg=o.querySelector("#pg");
-try{let b64="";for(let i=0;i<x.chunks;i++){const s=await getDoc(doc(db,"items",x.id,"chunks",String(i)));if(!alive())return;b64+=s.data().d;pp.innerHTML=`<div class="sp"></div>Loading ${i+1}/${x.chunks}…`}
+try{const pk="pdf|"+x.id+"|"+x.chunks;let b64=await cget(pk);if(!alive())return;
+if(typeof b64!=="string"||!b64){b64="";for(let i=0;i<x.chunks;i++){const s=await getDoc(doc(db,"items",x.id,"chunks",String(i)));if(!alive())return;b64+=s.data().d;pp.innerHTML=`<div class="sp"></div>Loading ${i+1}/${x.chunks}…`}if(alive()){cset(pk,b64);pdfKeep(pk)}}
 const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);await pdfLib();if(!alive())return;
 const pdf=await window.pdfjsLib.getDocument({data:u8}).promise;if(!alive()){try{pdf.destroy()}catch(e){}return}curPdf=pdf;pp.style.display="none";
 const scroller=o.querySelector("#pdfs");
