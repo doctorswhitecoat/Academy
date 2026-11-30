@@ -162,7 +162,35 @@ const pp=o.querySelector("#pp"),pg=o.querySelector("#pg");
 try{let b64="";for(let i=0;i<x.chunks;i++){const s=await getDoc(doc(db,"items",x.id,"chunks",String(i)));if(!alive())return;b64+=s.data().d;pp.innerHTML=`<div class="sp"></div>Loading ${i+1}/${x.chunks}…`}
 const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);await pdfLib();if(!alive())return;
 const pdf=await window.pdfjsLib.getDocument({data:u8}).promise;if(!alive()){try{pdf.destroy()}catch(e){}return}curPdf=pdf;pp.style.display="none";
-for(let n=1;n<=pdf.numPages;n++){if(!alive())return;const p=await pdf.getPage(n),vp=p.getViewport({scale:1.6}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;pg.appendChild(c);await p.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}}
+for(let n=1;n<=pdf.numPages;n++){
+ if(!alive())return;
+ const p=await pdf.getPage(n);
+ // Fit the page to the viewer width, then render at device pixel density
+ // to keep text, equations and diagrams sharp on high-resolution screens.
+ const base=p.getViewport({scale:1});
+ const available=Math.max(1,Math.min(pg.clientWidth||((window.innerWidth||360)-16),900)-16);
+ const fitScale=available/base.width;
+ const vp=p.getViewport({scale:fitScale});
+ const outputScale=Math.min(window.devicePixelRatio||1,2.5);
+ const c=document.createElement("canvas");
+ c.width=Math.max(1,Math.floor(vp.width*outputScale));
+ c.height=Math.max(1,Math.floor(vp.height*outputScale));
+ c.style.width=Math.floor(vp.width)+"px";
+ c.style.height=Math.floor(vp.height)+"px";
+ c.style.display="block";
+ c.style.maxWidth="100%";
+ c.style.margin="0 auto 8px";
+ c.style.background="#fff";
+ pg.appendChild(c);
+ const ctx=c.getContext("2d",{alpha:false});
+ await p.render({
+  canvasContext:ctx,
+  viewport:vp,
+  transform:outputScale===1?null:[outputScale,0,0,outputScale,0,0],
+  intent:"display",
+  background:"rgb(255,255,255)"
+ }).promise;
+}}
 catch(e){if(alive()){pp.style.display="block";pp.textContent=(e&&e.message)?"Could not load this PDF: "+e.message:"Could not load this PDF. Please try again."}}}
 function runTest(t){ts={t,i:0,ans:[],mark:[],end:Date.now()+t.duration*6e4};clearInterval(ts.tm);ts.tm=setInterval(()=>{const l=ts.end-Date.now();if(l<=0){clearInterval(ts.tm);finish()}else if($("#tm"))$("#tm").textContent=Math.floor(l/6e4)+":"+String(Math.floor(l/1e3)%60).padStart(2,"0")},1000);paint()}
 function paint(){const{t,i,ans,mark}=ts,q=t.questions[i];set(`<div class="card"><b>${esc(t.title)}</b> · <span id="tm" class="pill"></span></div><div class="card"><p><b>${i+1}/${t.questions.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt ${ans[i]===k?"sel":""}" data-k="${k}">${esc(o)}</button>`).join("")}
