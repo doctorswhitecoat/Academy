@@ -71,7 +71,7 @@ async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
 if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
 if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
-nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v13"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
+nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v14"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
 let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
@@ -79,7 +79,7 @@ if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>
 if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);if(!c.user.emailVerified){await signOut(auth);m(note("Verify your email first (check inbox/spam), then log in.","err"))}else location.hash="#/dash"}catch{m(note("Login failed.","err"))}};
 $("#rs").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("#e").value);m(note("If the account exists, a reset link was sent.","ok"))}catch{m(note("Enter your email first.","err"))}}}
 if(h==="register")$("#go").onclick=async()=>{try{if($("#p").value.length<8)return m(note("Password must be 8+ characters.","err"));const c=await createUserWithEmailAndPassword(auth,$("#e").value,$("#p").value);
-await setDoc(doc(db,"users",c.user.uid),{name:$("#n").value.trim().slice(0,80),email:c.user.email,role:"student",status:"active",access:{},studentId:"WCA-"+c.user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});
+await setDoc(doc(db,"users",c.user.uid),{name:$("#n").value.trim().slice(0,80),nameLower:$("#n").value.trim().slice(0,80).toLowerCase(),email:c.user.email,role:"student",status:"active",access:{},studentId:"WCA-"+c.user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});
 await sendEmailVerification(c.user);await signOut(auth);m(note("Account created. Click the link we emailed you, then log in.","ok"))}catch(e){m(note("Could not register: "+(e.code||e.message),"err"))}}}
 const V={
 async dash(){const a=acc();let pays=[];try{pays=(await getDocs(query(collection(db,"payments"),where("uid","==",user.uid)))).docs.map(d=>d.data())}catch{}
@@ -103,15 +103,18 @@ async practice(){const a=acc(),pre=a==="preview";
 if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none"||a==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
 let idx=null,qs=null,chs=[];
 try{const s=await getDoc(doc(db,"settings","qIndex"));if(s.exists()&&Array.isArray(s.data().chapters))idx=s.data()}catch{}
-if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n})).filter(x=>x.n>0);
+if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n,e:x})).filter(x=>x.n>0);
 else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))}
 if(!chs.length)return set(`<h2>Practice</h2>${note("No published questions yet.")}`);
 const subs=[...new Set(chs.map(x=>x.s))];set(`<h2>Practice</h2><label>Subject<select id="sb">${subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}</select></label><label>Chapter<select id="ch"></select></label><button class="btn" id="st">Start</button><div id="q"></div>`);
 const fill=()=>$("#ch").innerHTML=chs.filter(x=>x.s===$("#sb").value).map(x=>`<option value="${esc(x.c)}">${esc(x.c)} (${x.n})</option>`).join("");fill();$("#sb").onchange=fill;
 $("#st").onclick=async()=>{const sj=$("#sb").value,cp=$("#ch").value;let L;
 if(qs)L=qs.filter(q=>q.subject===sj&&q.chapter===cp);
-else{const ck="q|"+stamp(idx)+"|"+sj+"|"+cp+"|"+(pre?"p":"f");L=await cget(ck);
-if(!Array.isArray(L)){$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';try{L=(await rows("questions",where("subject","==",sj),where("chapter","==",cp))).map(q=>({id:q.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||""}))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}cset(ck,L)}}
+else{const en=chs.find(z=>z.s===sj&&z.c===cp),ent=en&&en.e,ids=ent?(pre?ent.pb:ent.b):null,ck="q|"+(ent&&ent.h?ent.h:stamp(idx)+"|"+sj+"|"+cp)+"|"+(pre?"p":"f");L=await cget(ck);
+if(!Array.isArray(L)){$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';
+if(ids&&ids.length){try{L=[];for(const id of ids){const s=await getDoc(doc(db,"qbundles",id));L.push(...s.data().qs.map(z=>({question:z.q,options:z.o,correct:z.c,explanation:z.e||""})))}}catch{L=null}}
+if(!Array.isArray(L)){try{L=(await rows("questions",where("subject","==",sj),where("chapter","==",cp))).map(q=>({id:q.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||""}))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}}
+if(L.length)cset(ck,L)}}
 if(!L.length)return $("#q").innerHTML=note("No questions found in this chapter.");
 let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");const q=L[i];
 $("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
