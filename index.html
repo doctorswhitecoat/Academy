@@ -32,11 +32,46 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
 <script>if(location.hash&&location.hash!=="#/"){var bb=document.getElementById("boot");bb.style.cssText="padding:40px 16px;text-align:center;color:#5b6f82";bb.innerHTML='<div class="sp"></div>Loading…'}function sh(m){var b=document.getElementById("boot");if(b)b.innerHTML+="<p><b>Error:</b> "+m+"</p>"}addEventListener("error",function(e){sh(e.message)});addEventListener("unhandledrejection",function(e){sh((e.reason&&e.reason.message)||e.reason)});setTimeout(function(){var b=document.getElementById("boot");if(b)b.insertAdjacentHTML("afterbegin","<p>Still loading. Check your internet connection and refresh. If this stays, the page could not start (Firebase settings or domain not set).</p>")},12000)</script><footer id="ft">© White Coat Academy</footer>
 <script type="module" onerror="var b=document.getElementById('boot');if(b)b.innerHTML+='<p><b>Problem:</b> Firebase files could not be downloaded. Your network may be blocking Google. Try mobile data or a different Wi-Fi, and open the link in Chrome.</p>'">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut,applyActionCode,verifyPasswordResetCode,confirmPasswordReset}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{initializeFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,addDoc,writeBatch,limit,Timestamp,serverTimestamp,arrayUnion}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 /* ===== PASTE YOUR FIREBASE CONFIG HERE ===== */
 const CFG={apiKey:"AIzaSyB7ly6kO6N5Eqc2d6RL2r9FnKR23U2xhfo",authDomain:"whitecoat-a17e4.firebaseapp.com",projectId:"whitecoat-a17e4",appId:"1:876316492229:web:48c775a827cf68e8fc8bac"};
 /* =========================================== */
+const actionParams=new URLSearchParams(location.search);
+if(["verifyEmail","resetPassword","recoverEmail"].includes(actionParams.get("mode"))&&actionParams.get("oobCode")){
+  const actionMode=actionParams.get("mode"),actionCode=actionParams.get("oobCode");
+  document.title="Account security · White Coat Academy";
+  document.body.innerHTML='<main style="min-height:100vh;display:grid;place-items:center;padding:24px;background:#f2f8ff;color:#0d2f5b;font:500 15px/1.6 Poppins,Arial,sans-serif"><section style="max-width:460px;width:100%;padding:28px;background:#fff;border:1px solid #d3e3f7;border-radius:18px;text-align:center;box-shadow:0 10px 30px #0d2f5b12"><h2 style="margin-top:0">White Coat Academy</h2><div id="wca-verify-status"><div style="width:32px;height:32px;border:4px solid #dbe5ec;border-top-color:#1769d1;border-radius:50%;animation:wcaSpin .8s linear infinite;margin:12px auto"></div>Verifying your email address…</div><p id="wca-verify-detail" style="color:#5b6f82">Please keep this page open for a moment.</p><a id="wca-verify-login" href="https://doctorswhitecoat.github.io/Academy/#/login" style="display:none;margin-top:12px;padding:11px 18px;border-radius:10px;background:#1769d1;color:white;text-decoration:none">Go to login</a></section></main><style>@keyframes wcaSpin{to{transform:rotate(360deg)}}</style>';
+  try{
+    const actionApp=initializeApp(CFG,"wcaEmailAction");
+    const actionAuth=getAuth(actionApp);
+    const status=document.getElementById("wca-verify-status");
+    const detail=document.getElementById("wca-verify-detail");
+    if(actionMode==="verifyEmail"||actionMode==="recoverEmail"){
+      await applyActionCode(actionAuth,actionCode);
+      status.innerHTML='<strong style="color:#17803d">'+(actionMode==="verifyEmail"?"Your email has been verified successfully.":"Your email change has been restored successfully.")+'</strong>';
+      detail.textContent="Redirecting you to White Coat Academy login…";
+      setTimeout(()=>location.replace("https://doctorswhitecoat.github.io/Academy/#/login?verified=1"),900);
+    }else{
+      const email=await verifyPasswordResetCode(actionAuth,actionCode);
+      status.innerHTML='<strong>Reset your White Coat Academy password</strong><p style="font-weight:400">Account: '+String(email).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</p><form id="wca-reset-form" style="text-align:left"><label>New password</label><input id="wca-new-pass" type="password" minlength="8" autocomplete="new-password" required style="width:100%;padding:12px;border:1px solid #d3e3f7;border-radius:9px;margin:8px 0 12px"><label>Confirm new password</label><input id="wca-confirm-pass" type="password" minlength="8" autocomplete="new-password" required style="width:100%;padding:12px;border:1px solid #d3e3f7;border-radius:9px;margin:8px 0 12px"><button type="submit" style="width:100%;padding:12px;border:0;border-radius:9px;background:#1769d1;color:white;font-weight:700">Save new password</button></form>';
+      detail.textContent="Choose a new password with at least 8 characters.";
+      document.getElementById("wca-reset-form").addEventListener("submit",async ev=>{
+        ev.preventDefault();
+        const a=document.getElementById("wca-new-pass").value,b=document.getElementById("wca-confirm-pass").value,btn=ev.currentTarget.querySelector("button");
+        if(a.length<8||a!==b){detail.textContent=a!==b?"The passwords do not match.":"Use at least 8 characters.";return;}
+        btn.disabled=true;btn.textContent="Saving…";
+        try{await confirmPasswordReset(actionAuth,actionCode,a);status.innerHTML='<strong style="color:#17803d">Your password has been changed successfully.</strong>';detail.textContent="You can now log in with your new password.";document.getElementById("wca-reset-form").remove();document.getElementById("wca-verify-login").style.display="inline-block";}
+        catch(e){detail.textContent=e?.code==="auth/expired-action-code"?"This password-reset link has expired. Request another one.":"Could not change the password. Please check the link and try again.";btn.disabled=false;btn.textContent="Save new password";}
+      });
+    }
+  }catch(err){
+    const status=document.getElementById("wca-verify-status");
+    status.innerHTML='<strong style="color:#b3261e">Verification could not be completed.</strong>';
+    document.getElementById("wca-verify-detail").textContent=err?.code==="auth/expired-action-code"?"This verification link has expired. Please request a new one.":err?.code==="auth/invalid-action-code"?"This link is invalid or has already been used. Try logging in; your email may already be verified.":"A connection error occurred or the verification link is invalid. Please try again or request a new verification email.";
+    document.getElementById("wca-verify-login").style.display="inline-block";
+  }
+}else{
 const fb=initializeApp(CFG),auth=getAuth(fb),db=initializeFirestore(fb,{experimentalAutoDetectLongPolling:true});
 const $=s=>document.querySelector(s),app=$("#app"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SUBJ=["Biology","Chemistry","Physics","English","Logical Reasoning"];let user,me,promo={},gen={},ts;
@@ -77,11 +112,11 @@ async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
 let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
 if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
-if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);if(!c.user.emailVerified){await signOut(auth);m(note("Verify your email first (check inbox/spam), then log in.","err"))}else location.hash="#/dash"}catch{m(note("Login failed.","err"))}};
+if(h==="login"){if(new URLSearchParams(location.search).get("verified")==="1"){history.replaceState(null,"",location.pathname+"#/login");m(note("Email verified successfully. You can now log in.","ok"))}$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);if(!c.user.emailVerified){await signOut(auth);m(note("Verify your email first (check inbox/spam), then log in.","err"))}else location.hash="#/dash"}catch{m(note("Login failed.","err"))}};
 $("#rs").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("#e").value);m(note("If the account exists, a reset link was sent.","ok"))}catch{m(note("Enter your email first.","err"))}}}
 if(h==="register")$("#go").onclick=async()=>{try{if($("#p").value.length<8)return m(note("Password must be 8+ characters.","err"));const c=await createUserWithEmailAndPassword(auth,$("#e").value,$("#p").value);
 await setDoc(doc(db,"users",c.user.uid),{name:$("#n").value.trim().slice(0,80),nameLower:$("#n").value.trim().slice(0,80).toLowerCase(),email:c.user.email,role:"student",status:"active",access:{},studentId:"WCA-"+c.user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});
-await sendEmailVerification(c.user);await signOut(auth);m(note("Account created. Click the link we emailed you, then log in.","ok"))}catch(e){m(note("Could not register: "+(e.code||e.message),"err"))}}}
+await sendEmailVerification(c.user,{url:"https://doctorswhitecoat.github.io/Academy/#/login",handleCodeInApp:false});await signOut(auth);m(note("Account created. Open the verification link in your email. Your email will be verified automatically and you will be redirected to White Coat Academy login.","ok"))}catch(e){m(note("Could not register: "+(e.code||e.message),"err"))}}}
 const TK_ST={new:"Open",waiting:"Waiting for your reply",resolved:"Resolved",closed:"Closed"};
 const tkMsgs=t=>(t.messages||[]).map(x=>`<p><b>${esc(x.from==="admin"?"Academy":"You")}:</b> ${esc(x.text)}<br><small style="color:var(--mut)">${esc(fdt(x.at))}</small></p>`).join("");
 const tkSort=L=>L.sort((a,b)=>(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0)-(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0));
@@ -300,4 +335,5 @@ set(`<h2>Result</h2><div class="card"><b>${score}/${t.questions.length}</b> (${p
 function shrink(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.6))};im.onerror=no;im.src=URL.createObjectURL(f)})}
 $("#mb").onclick=e=>{e.stopPropagation();$("#nav").hidden=!$("#nav").hidden};$("#nav").onclick=()=>{$("#nav").hidden=true};document.addEventListener("click",e=>{if(!e.target.closest("#nav,#mb"))$("#nav").hidden=true});
 onAuthStateChanged(auth,async u=>{user=u&&u.emailVerified?u:null;me=null;if(user)try{me=(await Promise.race([getDoc(doc(db,"users",user.uid)),new Promise((_,r)=>setTimeout(r,8000))])).data()}catch{}render()});setTimeout(()=>{if($("#boot"))render()},6000);addEventListener("hashchange",render);
+}
 </script></body></html>
