@@ -72,8 +72,9 @@ async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
 if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
 if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
-nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v17"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
+nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v18"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
+if(h===""||h==="dash")nameBanner();
 if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
 let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
 if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
@@ -83,6 +84,10 @@ if(h==="register")$("#go").onclick=async()=>{window.__reg=1;try{const nm=$("#n")
 const c=await createUserWithEmailAndPassword(auth,$("#e").value.trim(),$("#p").value);
 await setDoc(doc(db,"users",c.user.uid),{name:nm,nameLower:nm.toLowerCase(),email:c.user.email,role:"student",status:"active",access:{},studentId:"WCA-"+c.user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});
 user=c.user;me=(await getDoc(doc(db,"users",c.user.uid))).data();window.__reg=0;location.hash="#/dash";render()}catch(e){window.__reg=0;m(note("Could not register: "+(e.code||e.message),"err"))}}}
+function nameBanner(){if(!user||!me||isAdm()||(me.name&&String(me.name).trim())||$("#nmb"))return;
+app.insertAdjacentHTML("afterbegin",'<div class="card" id="nmb"><b>Please enter your full name</b><p>The name from your registration was not saved. We need it to support you.</p><input id="nmi" maxlength="80" placeholder="Your full name"><button class="btn" id="nms">Save name</button><div id="nmm"></div></div>');
+$("#nms").onclick=async()=>{const v=$("#nmi").value.trim().slice(0,80);if(v.length<2)return $("#nmm").innerHTML=note("Please enter your name.","err");$("#nms").disabled=true;
+try{await updateDoc(doc(db,"users",user.uid),{name:v,nameLower:v.toLowerCase()});me.name=v;me.nameLower=v.toLowerCase();render()}catch(e){$("#nms").disabled=false;$("#nmm").innerHTML=note("Could not save. Check your internet and try again.","err")}}}
 const TK_ST={new:"Open",waiting:"Waiting for your reply",resolved:"Resolved",closed:"Closed"};
 const tkMsgs=t=>(t.messages||[]).map(x=>`<p><b>${esc(x.from==="admin"?"Academy":"You")}:</b> ${esc(x.text)}<br><small style="color:var(--mut)">${esc(fdt(x.at))}</small></p>`).join("");
 const tkSort=L=>L.sort((a,b)=>(b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0)-(a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0));
