@@ -122,43 +122,120 @@ const shot=await shrink($("#sc").files[0]);const b=writeBatch(db);b.set(doc(db,"
 b.set(doc(collection(db,"payments")),{uid:user.uid,name:me.name,method:$("#mt").value,senderName:$("#sn").value.slice(0,80),senderPhone:$("#sp").value.slice(0,20),txnRef:tx,amount:+$("#am").value||0,paidAt:$("#pd").value,screenshot:shot,policyVersion:"v1",policyAcceptedAt:Timestamp.now(),status:"pending",createdAt:Timestamp.now()});
 await b.commit();m(note("Submitted. Access activates only after the admin verifies the payment.","ok"))}catch(e){m(note("Could not submit. This transaction ID may already be used.","err"))}}},
 async read(){await lib("read","Read")},async revise(){await lib("revise","Revise")},
-async practice(){const a=acc(),pre=a==="preview";
+async practice(){
+const a=acc(),pre=a==="preview";
 if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none"||a==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
 let idx=null,qs=null,chs=[];
 try{const s=await getDoc(doc(db,"settings","qIndex"));if(s.exists()&&Array.isArray(s.data().chapters))idx=s.data()}catch{}
 if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n,e:x})).filter(x=>x.n>0);
 else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))}
-if(!chs.length)return set(`<h2>Practice</h2>${note("No published questions yet.")}`);
-const subs=[...new Set(chs.map(x=>x.s))];set(`<h2>Practice</h2><label>Subject<select id="sb">${subs.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("")}</select></label><label>Chapter<select id="ch"></select></label><button class="btn" id="st">Start</button><div id="q"></div>`);
-const fill=()=>$("#ch").innerHTML=chs.filter(x=>x.s===$("#sb").value).map(x=>`<option value="${esc(x.c)}">${esc(x.c)} (${x.n})</option>`).join("");fill();$("#sb").onchange=fill;
-$("#st").onclick=async()=>{const sj=$("#sb").value,cp=$("#ch").value;let L;
+const orderedSubjects=SUBJ;
+set(`<h2>Practice</h2><div id="practiceNav"></div><div id="practiceBody"></div>`);
+const nav=$("#practiceNav"),body=$("#practiceBody");
+const showSubjects=()=>{
+nav.innerHTML=orderedSubjects.map(s=>`<button class="btn alt" data-ps="${esc(s)}">${esc(s)}</button>`).join(" ");
+body.innerHTML=note(chs.length?"Select a subject to view its chapter-wise practice questions.":"No published questions yet.");
+nav.querySelectorAll("[data-ps]").forEach(b=>b.onclick=()=>showChapters(b.dataset.ps));
+};
+const showChapters=sj=>{
+nav.innerHTML=`<button class="btn alt" id="pback">← All subjects</button>`;
+body.innerHTML=`<h3>${esc(sj)} — Chapters</h3>`+(chs.filter(x=>x.s===sj).map((x,i)=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-pc="${i}">${esc(x.c)} <span class="pill">${x.n} questions</span></button>`).join("")||note("No published practice questions for this subject yet."));
+$("#pback").onclick=showSubjects;
+body.querySelectorAll("[data-pc]").forEach(b=>{const x=chs.filter(z=>z.s===sj)[+b.dataset.pc];b.onclick=()=>loadChapter(sj,x.c)});
+};
+const loadChapter=async(sj,cp)=>{
+nav.innerHTML=`<button class="btn alt" id="pback">← ${esc(sj)} chapters</button>`;
+$("#pback").onclick=()=>showChapters(sj);
+body.innerHTML=`<h3>${esc(cp)}</h3><div id="q"></div>`;
+let L;
 if(qs)L=qs.filter(q=>q.subject===sj&&q.chapter===cp);
-else{const en=chs.find(z=>z.s===sj&&z.c===cp),ent=en&&en.e,ids=ent?(pre?ent.pb:ent.b):null,ck="q|"+(ent&&ent.h?ent.h:stamp(idx)+"|"+sj+"|"+cp)+"|"+(pre?"p":"f");L=await cget(ck);
-if(!Array.isArray(L)){$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';
-if(ids&&ids.length){try{L=[];for(const id of ids){const s=await getDoc(doc(db,"qbundles",id));L.push(...s.data().qs.map(z=>({question:z.q,options:z.o,correct:z.c,explanation:z.e||""})))}}catch{L=null}}
+else{
+const en=chs.find(z=>z.s===sj&&z.c===cp),ent=en&&en.e,ids=ent?(pre?ent.pb:ent.b):null,ck="q|"+(ent&&ent.h?ent.h:stamp(idx)+"|"+sj+"|"+cp)+"|"+(pre?"p":"f");
+L=await cget(ck);
+if(!Array.isArray(L)){
+$("#q").innerHTML='<div class="card"><div class="sp"></div><p style="text-align:center">Loading questions…</p></div>';
+if(ids&&ids.length){try{L=[];for(const id of ids){const d=await getDoc(doc(db,"qbundles",id));L.push(...d.data().qs.map(z=>({question:z.q,options:z.o,correct:z.c,explanation:z.e||""})))}}catch{L=null}}
 if(!Array.isArray(L)){try{L=(await rows("questions",where("subject","==",sj),where("chapter","==",cp))).map(q=>({id:q.id,question:q.question,options:q.options,correct:q.correct,explanation:q.explanation||""}))}catch{return $("#q").innerHTML=note("Could not load questions. Check your internet and try again.","err")}}
-if(L.length)cset(ck,L)}}
+if(L.length)cset(ck,L);
+}}
 if(!L.length)return $("#q").innerHTML=note("No questions found in this chapter.");
-let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");const q=L[i];
-$("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
-document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{document.querySelectorAll(".opt").forEach(x=>{x.disabled=1;if(+x.dataset.k===q.correct)x.classList.add("good")});if(+b.dataset.k!==q.correct)b.classList.add("wrong");
-$("#fe").innerHTML=note((+b.dataset.k===q.correct?"Correct. ":"Incorrect. ")+(q.explanation||""),+b.dataset.k===q.correct?"ok":"err")+`<button class="btn" id="nx">Next</button>`;$("#nx").onclick=()=>{i++;show()}})};show()}},
-async test(){const card=t=>`<div class="card"><b>${esc(t.title)}</b> <span class="pill">${esc(t.type)}${t.quarter?" Q"+t.quarter:""}</span><br>${t.questions.length} questions · ${t.duration} min${t.negative?` · negative ${t.negative}`:""}<br><button class="btn" data-t="${t.id}">Start</button></div>`;
-const G=[["chapter","Chapter-wise tests"],["quarter","Quarterly tests"],["mock","Mock tests"],["flp","Full-length papers"]];
-const grp=L=>L.length?G.map(([k,n])=>{const x=L.filter(t=>t.type===k).sort((a,b)=>(a.quarter||0)-(b.quarter||0)||(a.subject||"").localeCompare(b.subject||"")||a.title.localeCompare(b.title));
-return x.length?`<h3>${n}</h3>`+(k==="quarter"?[1,2,3].map(c=>{const y=x.filter(t=>t.quarter>(c-1)*4&&t.quarter<=c*4);return y.length?`<p><b>Cycle ${c} (Q${(c-1)*4+1} to Q${c*4})</b></p>`+y.map(card).join(""):""}).join(""):x.map(card).join("")):""}).join(""):note("No published tests yet.");
+let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");
+const q=L[i];$("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
+document.querySelectorAll("#q .opt").forEach(b=>b.onclick=()=>{document.querySelectorAll("#q .opt").forEach(x=>{x.disabled=1;if(+x.dataset.k===q.correct)x.classList.add("good")});if(+b.dataset.k!==q.correct)b.classList.add("wrong");
+$("#fe").innerHTML=note((+b.dataset.k===q.correct?"Correct. ":"Incorrect. ")+(q.explanation||""),+b.dataset.k===q.correct?"ok":"err")+`<button class="btn" id="nx">Next</button>`;$("#nx").onclick=()=>{i++;show()}})};
+show();
+};
+showSubjects();
+},
+async test(){
 const pre=acc()==="preview";let T=[],tidx=null;
-if(["paid","preview"].includes(acc())){try{const s=await getDoc(doc(db,"settings","tIndex"));if(s.exists()&&Array.isArray(s.data().tests))tidx=s.data()}catch{}
-if(tidx)T=tidx.tests.filter(x=>!pre||x.pv).map(x=>({id:x.id,title:x.t,type:x.ty,quarter:x.q||null,subject:x.s,duration:x.d,negative:x.ng,questions:{length:x.n}}));
-else{try{T=await rows("tests")}catch{T=[]}}}
-set(`<h2>Tests</h2>${T.length?T.map(card).join(""):note("No published tests yet.")}
-<h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
+if(["paid","preview"].includes(acc())){
+try{const s=await getDoc(doc(db,"settings","tIndex"));if(s.exists()&&Array.isArray(s.data().tests))tidx=s.data()}catch{}
+if(tidx)T=tidx.tests.filter(x=>!pre||x.pv).map(x=>({id:x.id,title:x.t,type:x.ty,quarter:x.q||null,subject:x.s,chapter:x.c||x.chapter||"",duration:x.d,negative:x.ng,questions:{length:x.n}}));
+else{try{T=await rows("tests")}catch{T=[]}}
+}
+const chapterOf=t=>{
+if(t.chapter)return String(t.chapter);
+let z=String(t.title||"").replace(/^\s*(?:Biology|Chemistry|Physics|English|Logical Reasoning)\s*(?:Ch(?:apter)?\s*\d+\s*[:\-–]?\s*)?/i,"");
+z=z.replace(/\s*[-–:]?\s*(?:Chapter(?:-wise)?\s*)?Test(?:\s*\(\s*\d+\s*MCQs?\s*\))?\s*$/i,"").trim();
+return z||String(t.title||"Untitled chapter");
+};
+const attachStart=container=>{
+container.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{
+const t0=T.find(z=>z.id===b.dataset.t);if(!t0)return;
+if(Array.isArray(t0.questions)){runTest(t0);return}
+const ck="t|"+t0.id+"|"+stamp(tidx);let full=await cget(ck);
+if(!full||!Array.isArray(full.questions)){
+b.disabled=true;b.textContent="Loading…";
+try{const snap=await getDoc(doc(db,"tests",t0.id)),d=snap.data();full={id:t0.id,title:d.title,type:d.type,quarter:d.quarter||null,duration:d.duration,negative:d.negative||0,questions:d.questions};cset(ck,full)}
+catch{b.disabled=false;b.textContent="Start";alert("Could not load this test. Check your internet and try again.");return}
+}
+runTest(full);
+});
+};
+const testCard=(t,tag="")=>`<div class="card"><b>${esc(t.title)}</b>${tag?` <span class="pill">${esc(tag)}</span>`:""}<br>${t.questions.length} questions · ${t.duration} min${t.negative?` · negative ${t.negative}`:""}<br><button class="btn" data-t="${esc(t.id)}">Start</button></div>`;
+const orderedTests=(kind)=>T.filter(t=>t.type===kind);
+set(`<h2>Tests</h2><div id="testContent"></div><h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
+const content=$("#testContent");
+const showHome=()=>{
+content.innerHTML=`<h3>Chapter-wise tests</h3><div id="chapterSubjects">${SUBJ.map(s=>`<button class="btn alt" data-ts="${esc(s)}">${esc(s)}</button>`).join(" ")}</div>
+<div class="card"><button class="btn" id="quarterOpen">Quarter Tests</button></div>
+<div class="card"><button class="btn" id="flpOpen">Full Length Papers (FLPs)</button></div>
+${orderedTests("mock").length?`<div class="card"><button class="btn alt" id="mockOpen">Mock Tests</button></div>`:""}`;
+content.querySelectorAll("[data-ts]").forEach(b=>b.onclick=()=>showChapterTests(b.dataset.ts));
+$("#quarterOpen").onclick=()=>showQuarterTests();
+$("#flpOpen").onclick=()=>showOtherTests("flp","Full Length Papers (FLPs)");
+if($("#mockOpen"))$("#mockOpen").onclick=()=>showOtherTests("mock","Mock Tests");
+};
+const showChapterTests=sj=>{
+const list=orderedTests("chapter").filter(t=>t.subject===sj);
+const groups=[];
+list.forEach(t=>{const ch=chapterOf(t);let g=groups.find(x=>x.name===ch);if(!g){g={name:ch,tests:[]};groups.push(g)}g.tests.push(t)});
+content.innerHTML=`<button class="btn alt" id="testBack">← Back to Tests</button><h3>${esc(sj)} — Chapter-wise tests</h3>`+
+(groups.map(g=>`<section><h4>${esc(g.name)}</h4>${g.tests.map((t,i)=>testCard(t,g.tests.length<2?"":i===0?"Easy":i===1?"Moderate":"Hard")).join("")}</section>`).join("")||note("No chapter-wise tests published for this subject yet."));
+$("#testBack").onclick=showHome;attachStart(content);
+};
+const showQuarterTests=()=>{
+const list=orderedTests("quarter").slice();
+list.forEach((t,i)=>{if(!t.quarter)t.quarter=i+1});
+list.sort((a,b)=>(+a.quarter||0)-(+b.quarter||0));
+const cycleMode=list.length>=5;
+const html=cycleMode?[...new Set(list.map(t=>Math.ceil((+t.quarter||1)/4)))].sort((a,b)=>a-b).map(c=>{
+const y=list.filter(t=>Math.ceil((+t.quarter||1)/4)===c);
+return y.length?`<h4>Cycle ${c}</h4>${y.map(t=>testCard(t,"Quarter "+t.quarter)).join("")}`:"";
+}).join(""):list.map(t=>testCard(t,"Quarter "+t.quarter)).join("");
+content.innerHTML=`<button class="btn alt" id="testBack">← Back to Tests</button><h3>Quarter Tests</h3>${html||note("No quarter tests published yet.")}`;
+$("#testBack").onclick=showHome;attachStart(content);
+};
+const showOtherTests=(kind,title)=>{
+const list=orderedTests(kind);
+content.innerHTML=`<button class="btn alt" id="testBack">← Back to Tests</button><h3>${esc(title)}</h3>${list.map(t=>testCard(t)).join("")||note("No tests published yet.")}`;
+$("#testBack").onclick=showHome;attachStart(content);
+};
+showHome();
 $("#pab").onclick=async()=>{const pa=$("#pa");pa.innerHTML='<div class="sp"></div>';try{const A=(await getDocs(query(collection(db,"attempts"),where("uid","==",user.uid)))).docs.map(d=>d.data()).sort((a,b)=>(b.at&&b.at.toMillis?b.at.toMillis():0)-(a.at&&a.at.toMillis?a.at.toMillis():0));
 pa.innerHTML=A.map(a=>`<div class="card">${esc(a.title)}: <b>${a.score}</b>/${a.total} (${a.pct}%)</div>`).join("")||"<p>None yet.</p>"}catch{pa.innerHTML=note("Could not load attempts. Try again.","err")}};
-document.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{const t0=T.find(z=>z.id===b.dataset.t);if(!t0)return;if(Array.isArray(t0.questions)){runTest(t0);return}
-const ck="t|"+t0.id+"|"+stamp(tidx);let full=await cget(ck);
-if(!full||!Array.isArray(full.questions)){b.disabled=true;b.textContent="Loading…";try{const s=await getDoc(doc(db,"tests",t0.id)),d=s.data();full={id:t0.id,title:d.title,type:d.type,quarter:d.quarter||null,duration:d.duration,negative:d.negative||0,questions:d.questions};cset(ck,full)}catch{b.disabled=false;b.textContent="Start";alert("Could not load this test. Check your internet and try again.");return}}
-runTest(full)})},
+},
 async support(){let L=[];try{L=(await getDocs(query(collection(db,"tickets"),where("uid","==",user.uid)))).docs.map(d=>({id:d.id,...d.data()}))}catch{}
 set(`<h2>Student Support</h2><div class="card"><label>Category<select id="ct">${["Payment issue","Login or access issue","Question-bank issue","Incorrect answer or explanation","Technical problem","Other"].map(c=>`<option>${c}</option>`).join("")}</select></label><label>Subject<input id="sj"></label><label>Message<textarea id="ms"></textarea></label><button class="btn" id="go">Send</button><div id="m"></div></div>
 <h2>Your open tickets</h2><p><small>Resolved and closed tickets move to Previous tickets on your Student Profile.</small></p>${tkSort(L.filter(t=>!["resolved","closed"].includes(t.status))).map(t=>`<details><summary>#${t.id.slice(0,6).toUpperCase()} ${esc(t.subject)} <span class="pill">${esc(TK_ST[t.status]||t.status)}</span></summary><p><small>Opened ${esc(fdt(t.createdAt))}</small></p>${tkMsgs(t)}<input data-r="${t.id}" placeholder="Reply"><button class="btn" data-s="${t.id}">Send reply</button></details>`).join("")||"<p>None.</p>"}`);
@@ -170,7 +247,7 @@ if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,sectio
 else{try{it=await rows("items",where("section","==",sec))}catch{it=[]}}}
 if(!it.length)return set(`<h2>${name}</h2>${note(acc()==="none"||acc()==="expired"?"Start the preview or buy access to read.":"No published material yet.")}`);
 set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
-$("#ls").innerHTML=Object.entries(g).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
+$("#ls").innerHTML=SUBJ.filter(s=>g[s]).map(s=>[s,g[s]]).concat(Object.entries(g).filter(([s])=>!SUBJ.includes(s))).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
 document.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const x=it.find(y=>y.id===b.dataset.i);if(x.kind==="pdf"){showPdf(x);return}
 if(x.body===undefined){const bk="b|"+x.id+"|"+stamp(idx),cb=await cget(bk);if(typeof cb==="string")x.body=cb;else{$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}cset(bk,x.body)}}
 $("#vw").innerHTML=`<div class="card"><h3>${esc(x.title)}</h3><div class="body">${esc(x.body)}</div></div>`;$("#vw").scrollIntoView()})};draw();$("#sr").oninput=draw}
