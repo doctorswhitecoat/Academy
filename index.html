@@ -195,7 +195,7 @@ runTest(full);
 });
 };
 const testCard=(t,tag="")=>`<div class="card"><b>${esc(t.title)}</b>${tag?` <span class="pill">${esc(tag)}</span>`:""}<br>${t.questions.length} questions · ${t.duration} min${t.negative?` · negative ${t.negative}`:""}<br><button class="btn" data-t="${esc(t.id)}">Start</button></div>`;
-const orderedTests=(kind)=>T.filter(t=>t.type===kind);
+const orderedTests=(kind)=>T.filter(t=>t.type===kind).sort((a,b)=>((a.quarter||0)-(b.quarter||0))||String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true,sensitivity:"base"}));
 set(`<h2>Tests</h2><div id="testContent"></div><h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
 const content=$("#testContent");
 const showHome=()=>{
