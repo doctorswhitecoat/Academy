@@ -130,6 +130,7 @@ let idx=null,qs=null,chs=[];
 try{const s=await getDoc(doc(db,"settings","qIndex"));if(s.exists()&&Array.isArray(s.data().chapters))idx=s.data()}catch{}
 if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n,e:x})).filter(x=>x.n>0);
 else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))}
+chs.sort((a,b)=>String(a.s+"|"+a.c).localeCompare(String(b.s+"|"+b.c),undefined,{numeric:true,sensitivity:"base"}));
 const orderedSubjects=SUBJ;
 set(`<h2>Practice</h2><div id="practiceNav"></div><div id="practiceBody"></div>`);
 const nav=$("#practiceNav"),body=$("#practiceBody");
