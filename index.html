@@ -55,14 +55,16 @@ const cdel=async k=>{try{const d=await copen();if(!d)return;await new Promise(re
 const cclear=async()=>{try{const d=await copen();if(!d)return;await new Promise(res=>{const t=d.transaction("c","readwrite");t.objectStore("c").clear();t.oncomplete=()=>res();t.onerror=()=>res();t.onabort=()=>res()})}catch(e){}};
 const pdfKeep=k=>{try{const lk="wca-pdfs-"+(user?user.uid:"x");let a=JSON.parse(localStorage.getItem(lk)||"[]").filter(z=>z!==k);a.push(k);while(a.length>12)cdel(a.shift());localStorage.setItem(lk,JSON.stringify(a))}catch(e){}};
 const stamp=i=>i&&i.at&&i.at.toMillis?i.at.toMillis():0;
-const uploadTime=x=>x?.createdAt?.toMillis?.()||(x?.createdAt?.seconds?x.createdAt.seconds*1000:0);
+const uploadTime=x=>x?.uploadAt||x?.createdAt?.toMillis?.()||(x?.createdAt?.seconds?x.createdAt.seconds*1000:0);
+const chapterNumber=v=>{const z=String(v||"");let m=z.match(/\b(?:chapter|ch\.?)\s*(?:no\.?\s*)?(\d+)\b/i);if(!m)m=z.match(/^\s*(\d+)\b/);if(!m)m=z.match(/(?:^|[\s([_-])(\d+)(?=$|[\s)\]_.:-])/);return m?parseInt(m[1],10):null};
+const chapterCompare=(a,b)=>{const an=chapterNumber(a.chapter??a.c??a.name),bn=chapterNumber(b.chapter??b.c??b.name);if(an!==null&&bn!==null&&an!==bn)return an-bn;if(an!==null&&bn===null)return-1;if(an===null&&bn!==null)return 1;return (uploadTime(a)-uploadTime(b))||((a.uploadOrder||a.order||0)-(b.uploadOrder||b.order||0))};
 const rows=async(c,...w)=>(await getDocs(query(collection(db,c),where("status","==","published"),...(acc()==="preview"?[where("preview","==",true)]:[]),...w))).docs.map(d=>({id:d.id,...d.data()}));
 function wm(){const t=me?`${me.name} · ${me.studentId} · ${(me.email||"").replace(/^(.).*(@.*)$/,"$1***$2")}`:"";
 const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><text x='10' y='100' font-size='15' fill='#000' transform='rotate(-25 160 90)'>${esc(t)}</text></svg>`;$("#wm").style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`}
 function nav(){const l=user?[["","Home"],["dash","Student Profile"],["pay","Buy Access"],["faq","FAQs"],["support","Student Support"],["logout","Log out"]]:[["","Home"],["pay","Buy Access"],["faq","FAQs"],["login","Login"],["register","Register"]];
 $("#nav").innerHTML=l.map(([h,x])=>`<a href="#/${h}"${h==="logout"?' class="lo"':""}>${x}</a>`).join("")}
-const price=()=>{const on=promo.enabled&&promo.used<promo.limit,s=promo.standardPrice||5000,p=promo.promoPrice||3000;
-return`<div class="card"><span class="pill">${on?"Launch offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p} (40%). <b>${promo.limit-promo.used}</b> of ${promo.limit} discounted places left. A place is used only after a payment is verified and access activated.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
+const price=()=>{const exp=promo.expiresAt?.toMillis?.()||(promo.expiresAt?.seconds?promo.expiresAt.seconds*1000:0),on=!!promo.enabled&&exp>Date.now(),s=promo.standardPrice||5000,p=promo.promoPrice||3000;
+return`<div class="card"><span class="pill">${on?"Limited-time offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p} (40%). Offer ends ${new Date(exp).toLocaleString()}.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
 const R={
 "":()=>`<div class="tiles"><a class="sc c1" href="#/read"><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Read</a><a class="sc c2" href="#/revise"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>Revise</a><a class="sc c3" href="#/practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Practice</a><a class="sc c4" href="#/test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Test</a></div><div id="an"></div>`,
 pricing:()=>`<h2>Pricing</h2>${price()}<a class="btn" href="#/pay">Buy access</a><p>${esc(gen.refundPolicy||"Refund requests are accepted within 24 hours of activation and reviewed individually. Change of mind alone is not a valid reason. Statutory consumer rights are unaffected.")}</p>`,
@@ -130,9 +132,9 @@ const a=acc(),pre=a==="preview";
 if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none"||a==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
 let qs=null,chs=[];
 try{qs=await rows("questions")}catch{qs=[]}
-qs.sort((a,b)=>uploadTime(a)-uploadTime(b));
-const chapterMap=qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;const e=m[k]??={s:q.subject,c:q.chapter,n:0,firstUpload:uploadTime(q)};e.n++;e.firstUpload=Math.min(e.firstUpload,uploadTime(q));return m},{});
-chs=Object.values(chapterMap).filter(x=>x.n>0).sort((a,b)=>a.firstUpload-b.firstUpload||String(a.s+"|"+a.c).localeCompare(String(b.s+"|"+b.c),undefined,{numeric:true,sensitivity:"base"}));
+qs.sort((a,b)=>uploadTime(a)-uploadTime(b)||(a.uploadOrder||0)-(b.uploadOrder||0));
+const chapterMap=qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;const e=m[k]??={s:q.subject,c:q.chapter,n:0,firstUpload:uploadTime(q),uploadOrder:q.uploadOrder||0};e.n++;e.firstUpload=Math.min(e.firstUpload,uploadTime(q));if(!e.uploadOrder||((q.uploadOrder||0)<e.uploadOrder))e.uploadOrder=q.uploadOrder||0;return m},{});
+chs=Object.values(chapterMap).filter(x=>x.n>0).sort((a,b)=>chapterCompare({c:a.c,uploadAt:a.firstUpload,uploadOrder:a.uploadOrder},{c:b.c,uploadAt:b.firstUpload,uploadOrder:b.uploadOrder}));
 const orderedSubjects=SUBJ;
 set(`<h2>Practice</h2><div id="practiceNav"></div><div id="practiceBody"></div>`);
 const nav=$("#practiceNav"),body=$("#practiceBody");
@@ -194,7 +196,7 @@ runTest(full);
 });
 };
 const testCard=(t,tag="")=>`<div class="card"><b>${esc(t.title)}</b>${tag?` <span class="pill">${esc(tag)}</span>`:""}<br>${t.questions.length} questions · ${t.duration} min${t.negative?` · negative ${t.negative}`:""}<br><button class="btn" data-t="${esc(t.id)}">Start</button></div>`;
-const orderedTests=(kind)=>T.filter(t=>t.type===kind).sort((a,b)=>uploadTime(a)-uploadTime(b)||String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true,sensitivity:"base"}));
+const orderedTests=(kind)=>T.filter(t=>t.type===kind).sort((a,b)=>kind==="chapter"?(chapterCompare({c:chapterOf(a),createdAt:a.createdAt,uploadOrder:a.uploadOrder},{c:chapterOf(b),createdAt:b.createdAt,uploadOrder:b.uploadOrder})||uploadTime(a)-uploadTime(b)):(uploadTime(a)-uploadTime(b)||(a.uploadOrder||0)-(b.uploadOrder||0)));
 set(`<h2>Tests</h2><div id="testContent"></div><h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
 const content=$("#testContent");
 const showHome=()=>{
@@ -243,10 +245,10 @@ $("#go").onclick=async()=>{if(!$("#sj").value||!$("#ms").value)return;await addD
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{const v=document.querySelector(`[data-r="${b.dataset.s}"]`).value;if(!v)return;await updateDoc(doc(db,"tickets",b.dataset.s),{messages:arrayUnion({from:"student",text:v.slice(0,2000),at:new Date().toISOString()}),status:"new"});render()})}};
 async function lib(sec,name){const a=acc(),pre=a==="preview";let it=[],idx=null;
 if(["paid","preview"].includes(a)){try{const s=await getDoc(doc(db,"settings","iIndex"));if(s.exists()&&Array.isArray(s.data().items))idx=s.data()}catch{}
-if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,chunks:x.ch}));
+if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,uploadOrder:x.uploadOrder||0,uploadAt:x.uploadAt||0,chunks:x.ch}));
 else{try{it=await rows("items",where("section","==",sec))}catch{it=[]}}}
 if(!it.length)return set(`<h2>${name}</h2>${note(acc()==="none"||acc()==="expired"?"Start the preview or buy access to read.":"No published material yet.")}`);
-set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
+set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>{if(a.subject!==b.subject)return SUBJ.indexOf(a.subject)-SUBJ.indexOf(b.subject);return chapterCompare(a,b)||(a.order||0)-(b.order||0)}).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
 $("#ls").innerHTML=SUBJ.filter(s=>g[s]).map(s=>[s,g[s]]).concat(Object.entries(g).filter(([s])=>!SUBJ.includes(s))).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
 document.querySelectorAll("[data-i]").forEach(b=>b.onclick=async()=>{const x=it.find(y=>y.id===b.dataset.i);if(x.kind==="pdf"){showPdf(x);return}
 if(x.body===undefined){const bk="b|"+x.id+"|"+stamp(idx),cb=await cget(bk);if(typeof cb==="string")x.body=cb;else{$("#vw").innerHTML='<div class="card"><div class="sp"></div></div>';$("#vw").scrollIntoView();try{x.body=(await getDoc(doc(db,"items",x.id))).data().body||""}catch{$("#vw").innerHTML=note("Could not load this item. Try again.","err");return}cset(bk,x.body)}}
