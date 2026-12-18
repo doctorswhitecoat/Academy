@@ -27,7 +27,17 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
 #pdfb svg{width:26px;height:26px;stroke:var(--teal);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#pdfb:active{background:#e8f2ff}
 #pdfh span{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #pdfs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px}#pp{text-align:center;color:var(--mut);padding:40px 12px}
-#pdfs canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(13,47,91,.15)}.rq,.rq.ok,.rq.no,.rq.na{color:var(--ink)}.rq{border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid}.rq.ok{background:#e6f6ec;border-color:#2e9e5b}.rq.no{background:#fdeaea;border-color:#d64545}.rq.na{background:#fff3cd;border-color:#f0a500}.rq .rt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rq .rl{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;color:#fff}.rq.ok .rl{background:#2e9e5b}.rq.no .rl{background:#d64545}.rq.na .rl{background:#e69500}.rq .rqq{font-weight:600}.ly{color:#1769d1;font-weight:700}.lc{color:#17803d;font-weight:700}.le{color:#c62828;font-weight:700}</style></head><body>
+#pdfs canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(13,47,91,.15)}.rq,.rq.ok,.rq.no,.rq.na{color:var(--ink)}.rq{border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid}.rq.ok{background:#e6f6ec;border-color:#2e9e5b}.rq.no{background:#fdeaea;border-color:#d64545}.rq.na{background:#fff3cd;border-color:#f0a500}.rq .rt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rq .rl{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;color:#fff}.rq.ok .rl{background:#2e9e5b}.rq.no .rl{background:#d64545}.rq.na .rl{background:#e69500}.rq .rqq{font-weight:600}.ly{color:#1769d1;font-weight:700}.lc{color:#17803d;font-weight:700}.le{color:#c62828;font-weight:700}
+/* Premium, evenly spaced WCA learning tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:12px 0 20px;align-items:stretch}
+.sc{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-width:0;min-height:178px;aspect-ratio:1.18;border:1px solid rgba(255,255,255,.34);border-radius:22px;color:#fff;text-decoration:none;font-weight:700;font-size:clamp(17px,2.3vw,21px);letter-spacing:.2px;box-shadow:0 12px 25px rgba(13,47,91,.15),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .18s ease,box-shadow .18s ease}
+.sc:before{content:"";position:absolute;inset:1px;border-radius:21px;background:linear-gradient(145deg,rgba(255,255,255,.16),transparent 52%);z-index:-1}
+.sc:hover{transform:translateY(-3px);box-shadow:0 17px 30px rgba(13,47,91,.2)}.sc:active{transform:scale(.98)}
+.sc svg{width:48px;height:48px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+.c1{background:linear-gradient(140deg,#2d83e6,#124f9e)}.c2{background:linear-gradient(140deg,#19a99d,#087481)}.c3{background:linear-gradient(140deg,#f0a52e,#c66a13)}.c4{background:linear-gradient(140deg,#8062df,#4932a8)}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.sc{min-height:190px;aspect-ratio:1/1}}
+@media(max-width:380px){.tiles{gap:12px}.sc{min-height:148px;border-radius:18px}.sc svg{width:42px;height:42px}}
+</style></head><body>
 <header><a class="brand" href="#/"><span class="lg"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v10a8 8 0 0 0 16 0V8"/><path d="M22 26v4a8 8 0 0 0 16 0v-3"/><circle cx="38" cy="23" r="4" fill="#fff"/><circle cx="14" cy="8" r="1.6" fill="#fff"/><circle cx="30" cy="8" r="1.6" fill="#fff"/></svg></span><span><b>White Coat Academy</b></span></a><button id="mb" aria-label="Menu"><span></span><span></span><span></span></button></header><nav id="nav" hidden></nav><main id="app"><div id="boot" style="padding:40px 16px;text-align:center;color:#5b6f82"><div class="sp"></div>Loading…</div></main>
 <script>if(location.hash&&location.hash!=="#/"){var bb=document.getElementById("boot");bb.style.cssText="padding:40px 16px;text-align:center;color:#5b6f82";bb.innerHTML='<div class="sp"></div>Loading…'}function sh(m){var b=document.getElementById("boot");if(b)b.innerHTML+="<p><b>Error:</b> "+m+"</p>"}addEventListener("error",function(e){sh(e.message)});addEventListener("unhandledrejection",function(e){sh((e.reason&&e.reason.message)||e.reason)});setTimeout(function(){var b=document.getElementById("boot");if(b)b.insertAdjacentHTML("afterbegin","<p>Still loading. Check your internet connection and refresh. If this stays, the page could not start (Firebase settings or domain not set).</p>")},12000)</script><footer id="ft">© White Coat Academy</footer>
 <script type="module" onerror="var b=document.getElementById('boot');if(b)b.innerHTML+='<p><b>Problem:</b> Firebase files could not be downloaded. Your network may be blocking Google. Try mobile data or a different Wi-Fi, and open the link in Chrome.</p>'">
@@ -40,7 +50,7 @@ const CFG={apiKey:"AIzaSyB7ly6kO6N5Eqc2d6RL2r9FnKR23U2xhfo",authDomain:"whitecoa
 const fb=initializeApp(CFG),auth=getAuth(fb),db=initializeFirestore(fb,{experimentalAutoDetectLongPolling:true});
 const $=s=>document.querySelector(s),app=$("#app"),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const renderPaymentHtml=html=>{const d=new DOMParser().parseFromString(String(html||""),"text/html"),allowed=new Set(["P","BR","STRONG","B","EM","I","U","UL","OL","LI","DIV","SPAN","IMG"]);function walk(n){if(n.nodeType===3)return document.createTextNode(n.nodeValue);if(n.nodeType!==1)return document.createDocumentFragment();if(!allowed.has(n.tagName)){const f=document.createDocumentFragment();[...n.childNodes].forEach(c=>f.append(walk(c)));return f}const e=document.createElement(n.tagName.toLowerCase());if(n.tagName==="IMG"){const src=n.getAttribute("src")||"";if(!/^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(src))return document.createDocumentFragment();e.setAttribute("src",src);e.setAttribute("alt",(n.getAttribute("alt")||"Payment instruction image").slice(0,120));e.style.maxWidth="100%";e.style.height="auto";const w=(n.style?.width||"").trim();if(["24px","28px","32px","40px","48px","64px","80px","100%"].includes(w))e.style.width=w;e.loading="lazy"}const al=(n.style?.textAlign||"").toLowerCase();if(["left","center","right","justify"].includes(al))e.style.textAlign=al;[...n.childNodes].forEach(c=>e.append(walk(c)));return e}const out=document.createElement("div");[...d.body.childNodes].forEach(n=>out.append(walk(n)));return out.innerHTML};
-const SUBJ=["Biology","Chemistry","Physics","English","Logical Reasoning"];let user,me,promo={},gen={},ts;
+const SUBJ=["Biology","Chemistry","Physics","English","Logical Reasoning"];let user,me,promo={},gen={},ts,authReady=false;
 const note=(t,c="")=>`<div class="msg ${c}">${esc(t)}</div>`,set=h=>app.innerHTML=h;
 const fdt=x=>{try{const d=x&&x.toDate?x.toDate():new Date(x);return isNaN(d)?"":d.toLocaleString()}catch(e){return""}};
 const isAdm=()=>!!me&&(me.role==="admin"||me.role==="staff");
@@ -60,8 +70,9 @@ function wm(){const t=me?`${me.name} · ${me.studentId} · ${(me.email||"").repl
 const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><text x='10' y='100' font-size='15' fill='#000' transform='rotate(-25 160 90)'>${esc(t)}</text></svg>`;$("#wm").style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`}
 function nav(){const l=user?[["","Home"],["dash","Student Profile"],["pay","Buy Access"],["faq","FAQs"],["support","Student Support"],["logout","Log out"]]:[["","Home"],["pay","Buy Access"],["faq","FAQs"],["login","Login"],["register","Register"]];
 $("#nav").innerHTML=l.map(([h,x])=>`<a href="#/${h}"${h==="logout"?' class="lo"':""}>${x}</a>`).join("")}
-const price=()=>{const on=promo.enabled&&promo.used<promo.limit,s=promo.standardPrice||5000,p=promo.promoPrice||3000;
-return`<div class="card"><span class="pill">${on?"Launch offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p} (40%). <b>${promo.limit-promo.used}</b> of ${promo.limit} discounted places left. A place is used only after a payment is verified and access activated.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
+const promoEndMs=x=>x?.toMillis?.()||(x?.seconds?x.seconds*1000:(x?new Date(x).getTime():0));
+const price=()=>{const end=promoEndMs(promo.expiresAt),on=!!promo.enabled&&end>Date.now(),s=promo.standardPrice||5000,p=promo.promoPrice||3000,ends=end?new Date(end).toLocaleString():"";
+return`<div class="card"><span class="pill">${on?"Limited-time offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p}. This promotional price is available until <b>${esc(ends)}</b>.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
 const R={
 "":()=>`<div class="tiles"><a class="sc c1" href="#/read"><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Read</a><a class="sc c2" href="#/revise"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>Revise</a><a class="sc c3" href="#/practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Practice</a><a class="sc c4" href="#/test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Test</a></div><div id="an"></div>`,
 pricing:()=>`<h2>Pricing</h2>${price()}<a class="btn" href="#/pay">Buy access</a><p>${esc(gen.refundPolicy||"Refund requests are accepted within 24 hours of activation and reviewed individually. Change of mind alone is not a valid reason. Statutory consumer rights are unaffected.")}</p>`,
@@ -69,10 +80,10 @@ faq:()=>`<h2>FAQs</h2>${[["How do I pay?","By JazzCash or Easypaisa, then submit
 login:()=>`<h2>Login</h2><div class="card"><label>Email<input id="e" type="email"></label><label>Password<input id="p" type="password"></label><button class="btn" id="go">Login</button> <button class="btn alt" id="rs">Reset password</button><div id="m"></div></div>`,
 register:()=>`<h2>Create account</h2><div class="card"><label>Full name<input id="n"></label><label>Email<input id="e" type="email"></label><label>Password (8+)<input id="p" type="password"></label><button class="btn" id="go">Register</button><div id="m"></div></div>`};
 const GATE=["dash","read","revise","practice","test","support"];
-async function render(){const h=(location.hash||"#/").slice(2);if(h==="logout"){await signOut(auth);await cclear();location.hash="#/";return}
+async function render(){const h=(location.hash||"#/").slice(2);if(authReady&&!user&&h===""){location.hash="#/register";return}if(h==="logout"){await signOut(auth);await cclear();location.hash="#/";return}
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
-if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
-if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
+if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set-v2")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
+if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set-v2",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
 nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v18"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""||h==="dash")nameBanner();
@@ -129,8 +140,8 @@ if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none
 let idx=null,qs=null,chs=[];
 try{const s=await getDoc(doc(db,"settings","qIndex"));if(s.exists()&&Array.isArray(s.data().chapters))idx=s.data()}catch{}
 if(idx)chs=idx.chapters.map(x=>({s:x.s,c:x.c,n:pre?(x.p||0):x.n,e:x})).filter(x=>x.n>0);
-else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))}
-chs.sort((a,b)=>String(a.s+"|"+a.c).localeCompare(String(b.s+"|"+b.c),undefined,{numeric:true,sensitivity:"base"}));
+else{try{qs=await rows("questions")}catch{qs=[]}chs=Object.values(qs.reduce((m,q)=>{const k=q.subject+"|"+q.chapter;(m[k]??={s:q.subject,c:q.chapter,n:0}).n++;return m},{}))} 
+const chapterUploadAt=x=>Number(x.e?.at||0);chs.sort((a,b)=>chapterUploadAt(a)-chapterUploadAt(b)||String(a.s+"|"+a.c).localeCompare(String(b.s+"|"+b.c),undefined,{numeric:true,sensitivity:"base"}));
 const orderedSubjects=SUBJ;
 set(`<h2>Practice</h2><div id="practiceNav"></div><div id="practiceBody"></div>`);
 const nav=$("#practiceNav"),body=$("#practiceBody");
@@ -173,7 +184,7 @@ async test(){
 const pre=acc()==="preview";let T=[],tidx=null;
 if(["paid","preview"].includes(acc())){
 try{const s=await getDoc(doc(db,"settings","tIndex"));if(s.exists()&&Array.isArray(s.data().tests))tidx=s.data()}catch{}
-if(tidx)T=tidx.tests.filter(x=>!pre||x.pv).map(x=>({id:x.id,title:x.t,type:x.ty,quarter:x.q||null,subject:x.s,chapter:x.c||x.chapter||"",duration:x.d,negative:x.ng,questions:{length:x.n}}));
+if(tidx)T=tidx.tests.filter(x=>!pre||x.pv).map(x=>({id:x.id,title:x.t,type:x.ty,quarter:x.q||null,subject:x.s,chapter:x.c||x.chapter||"",duration:x.d,negative:x.ng,questions:{length:x.n},at:x.at||0,uploadOrder:x.uploadOrder||0}));
 else{try{T=await rows("tests")}catch{T=[]}}
 }
 const chapterOf=t=>{
@@ -196,7 +207,7 @@ runTest(full);
 });
 };
 const testCard=(t,tag="")=>`<div class="card"><b>${esc(t.title)}</b>${tag?` <span class="pill">${esc(tag)}</span>`:""}<br>${t.questions.length} questions · ${t.duration} min${t.negative?` · negative ${t.negative}`:""}<br><button class="btn" data-t="${esc(t.id)}">Start</button></div>`;
-const orderedTests=(kind)=>T.filter(t=>t.type===kind).sort((a,b)=>((a.quarter||0)-(b.quarter||0))||String(a.title||"").localeCompare(String(b.title||""),undefined,{numeric:true,sensitivity:"base"}));
+const orderedTests=(kind)=>T.filter(t=>t.type===kind).sort((a,b)=>(Number(a.at||0)-Number(b.at||0))||(Number(a.uploadOrder||0)-Number(b.uploadOrder||0)));
 set(`<h2>Tests</h2><div id="testContent"></div><h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
 const content=$("#testContent");
 const showHome=()=>{
@@ -220,7 +231,7 @@ $("#testBack").onclick=showHome;attachStart(content);
 const showQuarterTests=()=>{
 const list=orderedTests("quarter").slice();
 list.forEach((t,i)=>{if(!t.quarter)t.quarter=i+1});
-list.sort((a,b)=>(+a.quarter||0)-(+b.quarter||0));
+/* Keep quarterly assessments in their original upload order. */
 const cycleMode=list.length>=5;
 const html=cycleMode?[...new Set(list.map(t=>Math.ceil((+t.quarter||1)/4)))].sort((a,b)=>a-b).map(c=>{
 const y=list.filter(t=>Math.ceil((+t.quarter||1)/4)===c);
@@ -384,7 +395,7 @@ try{await addDoc(collection(db,"attempts"),{uid:user.uid,testId:t.id,title:t.tit
 set(`<h2>Result</h2><div class="card"><b>${score}/${t.questions.length}</b> (${pct}%)<br>Correct ${c} · Incorrect ${w} · Unanswered ${t.questions.length-c-w}</div>${t.questions.map((q,i)=>{const a=ans[i],st=a==null?"na":a===q.correct?"ok":"no",lab=st==="ok"?"Correct":st==="no"?"Wrong":"Not answered";return `<div class="rq ${st}"><div class="rt"><b>${i+1}.</b><span class="rl">${lab}</span></div><p class="rqq">${esc(q.question)}</p><p><span class="ly">Your answer:</span> ${a==null?"Not answered":esc(q.options[a])}<br><span class="lc">Correct answer:</span> ${esc(q.options[q.correct])}</p><p><span class="le">Explanation:</span> ${esc(q.explanation||"")}</p></div>`}).join("")}<a class="btn" href="#/test">Back to tests</a>`)}
 function shrink(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.6))};im.onerror=no;im.src=URL.createObjectURL(f)})}
 $("#mb").onclick=e=>{e.stopPropagation();$("#nav").hidden=!$("#nav").hidden};$("#nav").onclick=()=>{$("#nav").hidden=true};document.addEventListener("click",e=>{if(!e.target.closest("#nav,#mb"))$("#nav").hidden=true});
-onAuthStateChanged(auth,async u=>{if(window.__reg)return;user=u||null;me=null;if(user){let snap=null;try{snap=await Promise.race([getDoc(doc(db,"users",user.uid)),new Promise((_,r)=>setTimeout(r,8000))])}catch{}
+onAuthStateChanged(auth,async u=>{if(window.__reg)return;authReady=true;user=u||null;me=null;if(user){let snap=null;try{snap=await Promise.race([getDoc(doc(db,"users",user.uid)),new Promise((_,r)=>setTimeout(r,8000))])}catch{}
 if(snap&&snap.exists())me=snap.data();else if(snap&&!snap.exists()){try{const nm=String(user.email||"Student").split("@")[0].slice(0,80);await setDoc(doc(db,"users",user.uid),{name:nm,nameLower:nm.toLowerCase(),email:user.email||"",role:"student",status:"active",access:{},studentId:"WCA-"+user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});me=(await getDoc(doc(db,"users",user.uid))).data()}catch{}}}
 render()});setTimeout(()=>{if($("#boot"))render()},6000);addEventListener("hashchange",render);
 </script></body></html>
