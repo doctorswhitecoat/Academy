@@ -80,7 +80,9 @@ if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc
 nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v18"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""||h==="dash")nameBanner();
-if(h===""){try{const a=await getDocs(query(collection(db,"announcements"),limit(3)));const L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
+if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
+let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
+if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
 if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);location.hash="#/dash"}catch{m(note("Login failed. Check your email and password.","err"))}};
 $("#rs").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("#e").value);m(note("If the account exists, a reset link was sent.","ok"))}catch{m(note("Enter your email first.","err"))}}}
 if(h==="register")$("#go").onclick=async()=>{window.__reg=1;try{const nm=$("#n").value.trim().slice(0,80);if(!nm){window.__reg=0;return m(note("Please enter your name.","err"))}if($("#p").value.length<8){window.__reg=0;return m(note("Password must be 8+ characters.","err"))}
@@ -234,7 +236,6 @@ set(`<h2>Student Support</h2><div class="card"><label>Category<select id="ct">${
 $("#go").onclick=async()=>{if(!$("#sj").value||!$("#ms").value)return;await addDoc(collection(db,"tickets"),{uid:user.uid,name:me.name,category:$("#ct").value,subject:$("#sj").value.slice(0,120),status:"new",messages:[{from:"student",text:$("#ms").value.slice(0,2000),at:new Date().toISOString()}],createdAt:Timestamp.now()});render()};
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{const v=document.querySelector(`[data-r="${b.dataset.s}"]`).value;if(!v)return;await updateDoc(doc(db,"tickets",b.dataset.s),{messages:arrayUnion({from:"student",text:v.slice(0,2000),at:new Date().toISOString()}),status:"new"});render()})}};
 async function lib(sec,name){const a=acc(),pre=a==="preview";let it=[],idx=null;
-if(["paid","preview"].includes(a))set(`<h2>${name}</h2><div class="card"><div class="sp"></div><p style="text-align:center">Loading study material…</p></div>`);
 if(["paid","preview"].includes(a)){try{const s=await getDoc(doc(db,"settings","iIndex"));if(s.exists()&&Array.isArray(s.data().items))idx=s.data()}catch{}
 if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,uploadOrder:x.uploadOrder||0,uploadAt:x.uploadAt||0,chunks:x.ch}));
 else{try{it=await rows("items",where("section","==",sec))}catch{it=[]}}}
