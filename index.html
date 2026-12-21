@@ -33,7 +33,7 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
 <script type="module" onerror="var b=document.getElementById('boot');if(b)b.innerHTML+='<p><b>Problem:</b> Firebase files could not be downloaded. Your network may be blocking Google. Try mobile data or a different Wi-Fi, and open the link in Chrome.</p>'">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{initializeFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,addDoc,writeBatch,limit,Timestamp,serverTimestamp,arrayUnion}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{initializeFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,addDoc,writeBatch,limit,orderBy,Timestamp,serverTimestamp,arrayUnion}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 /* ===== PASTE YOUR FIREBASE CONFIG HERE ===== */
 const CFG={apiKey:"AIzaSyB7ly6kO6N5Eqc2d6RL2r9FnKR23U2xhfo",authDomain:"whitecoat-a17e4.firebaseapp.com",projectId:"whitecoat-a17e4",appId:"1:876316492229:web:48c775a827cf68e8fc8bac"};
 /* =========================================== */
@@ -84,7 +84,7 @@ nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v18"].filter(Bo
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""||h==="dash")nameBanner();
 if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
-let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
+let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),orderBy("at","desc"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
 if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
 if(h==="login"){$("#go").onclick=async()=>{try{const c=await signInWithEmailAndPassword(auth,$("#e").value,$("#p").value);location.hash="#/dash"}catch{m(note("Login failed. Check your email and password.","err"))}};
 $("#rs").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("#e").value);m(note("If the account exists, a reset link was sent.","ok"))}catch{m(note("Enter your email first.","err"))}}}
@@ -111,6 +111,8 @@ box.innerHTML=`<h2>Refund request</h2><div class="card"><p>You can request a ref
 $("#rs2").onclick=async()=>{const d=$("#rd").value.trim();if(d.length<10)return $("#rm").innerHTML=note("Please describe the problem in a few words.","err");$("#rs2").disabled=true;
 try{await setDoc(doc(db,"refunds",user.uid),{uid:user.uid,name:me.name,email:me.email||"",studentId:me.studentId,category:$("#rc").value,details:d.slice(0,1000),status:"requested",activatedAt:me.access.activatedAt,createdAt:Timestamp.now()});refundCard()}
 catch(e){$("#rs2").disabled=false;$("#rm").innerHTML=note("Could not submit. The 24-hour refund window may have ended, or you already submitted a request.","err")}}}
+const IDX={};const getIdx=async id=>{const k=user.uid+acc()+id,h=IDX[k];if(h&&Date.now()-h.t<6e5)return h.d;const s=await getDoc(doc(db,"settings",id)),d=s.exists()?s.data():null;if(d)IDX[k]={t:Date.now(),d};return d};
+async function watch(id){const w=window.open("","_blank");try{const k="lec|"+id;let u=await cget(k);if(!u){u=(await getDoc(doc(db,"lectures",id))).data().url;cset(k,u)}if(!/^https:\/\//i.test(u))throw 0;if(w){w.opener=null;w.location.href=u}else location.href=u}catch{w?.close();alert("Could not open this lecture.")}}
 const V={
 async dash(){const a=acc();let pays=[],tks=[];try{pays=(await getDocs(query(collection(db,"payments"),where("uid","==",user.uid)))).docs.map(d=>d.data())}catch{}
 if(!isAdm()){try{tks=(await getDocs(query(collection(db,"tickets"),where("uid","==",user.uid)))).docs.map(d=>({id:d.id,...d.data()}))}catch{}}
@@ -126,10 +128,12 @@ set(`<h2>Buy Access</h2>${info}<div class="card"><h3>Submit your payment</h3>
 <label>Method<select id="mt"><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option></select></label><label>Sender name<input id="sn"></label><label>Sender mobile<input id="sp" inputmode="tel"></label><label>Transaction ID<input id="tx"></label><label>Amount (PKR)<input id="am" type="number"></label><label>Payment date and time<input id="pd" type="datetime-local"></label>
 <label>Receipt screenshot<input id="sc" type="file" accept="image/*"></label><label><input id="ac" type="checkbox" style="width:auto;min-height:0"> I accept the refund policy (v1).</label><button class="btn" id="go">Submit for verification</button><div id="m"></div></div>`);
 $("#go").onclick=async()=>{const m=t=>$("#m").innerHTML=t;try{const tx=$("#tx").value.trim().toUpperCase();if(!$("#ac").checked||!/^[A-Z0-9]{6,30}$/.test(tx)||!$("#sc").files[0])return m(note("Fill every field, attach the screenshot and accept the policy.","err"));
-const shot=await shrink($("#sc").files[0]);const b=writeBatch(db);b.set(doc(db,"txnRefs",$("#mt").value+"_"+tx),{uid:user.uid});
+$("#go").disabled=true;const shot=await shrink($("#sc").files[0]);const b=writeBatch(db);b.set(doc(db,"txnRefs",$("#mt").value+"_"+tx),{uid:user.uid});
 b.set(doc(collection(db,"payments")),{uid:user.uid,name:me.name,method:$("#mt").value,senderName:$("#sn").value.slice(0,80),senderPhone:$("#sp").value.slice(0,20),txnRef:tx,amount:+$("#am").value||0,paidAt:$("#pd").value,screenshot:shot,policyVersion:"v1",policyAcceptedAt:Timestamp.now(),status:"pending",createdAt:Timestamp.now()});
-await b.commit();m(note("Submitted. Access activates only after the admin verifies the payment.","ok"))}catch(e){m(note("Could not submit. This transaction ID may already be used.","err"))}}},
-async lectures(){const snap=await getDocs(query(collection(db,"lectures"),where("status","==","published")));const L=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x&&SUBJ.includes(x.subject)&&x.chapter&&x.title&&/^https:\/\//i.test(x.url||""));set(`<h2>Video Lectures</h2><p>Chapter-wise topic lectures. Select a subject, then a chapter.</p><div id="lectureNav"></div>`);const box=$("#lectureNav");const by=(key)=>L.reduce((m,x)=>{(m[x[key]]??=[]).push(x);return m},{});const subj=by("subject");if(!L.length){box.innerHTML=note("No lectures have been published yet. New lectures added through the admin panel will appear here automatically.");return}const showSubjects=()=>{box.innerHTML=SUBJ.filter(x=>subj[x]).map(x=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-ls="${esc(x)}">${esc(x)} <span class="pill">${subj[x].length} chapters</span></button>`).join("");box.querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>showChapters(b.dataset.ls))};const showChapters=sj=>{const chs=[...new Set(subj[sj].map(x=>x.chapter))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lb">← Subjects</button><h3>${esc(sj)} — Chapters</h3>`+chs.map(c=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-lc="${esc(c)}">${esc(c)} <span class="pill">${subj[sj].filter(x=>x.chapter===c).length} lectures</span></button>`).join("");$("#lb").onclick=showSubjects;box.querySelectorAll("[data-lc]").forEach(b=>b.onclick=()=>showTopics(sj,b.dataset.lc))};const showTopics=(sj,ch)=>{const topics=L.filter(x=>x.subject===sj&&x.chapter===ch).sort((a,b)=>(+a.order||0)-(+b.order||0)||String(a.title).localeCompare(String(b.title),undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lcback">← Chapters</button><h3>${esc(sj)} — ${esc(ch)}</h3>`+topics.map(x=>`<div class="card"><b>${esc(x.title)}</b><br><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Watch on YouTube ↗</a></div>`).join("");$("#lcback").onclick=()=>showChapters(sj)};showSubjects()},
+await b.commit();m(note("Submitted. Access activates only after the admin verifies the payment.","ok"))}catch(e){$("#go").disabled=false;m(note("Could not submit. This transaction ID may already be used.","err"))}}},
+async lectures(){const a=acc(),pre=a==="preview";if(!["paid","preview"].includes(a))return set(`<h2>Video Lectures</h2>${note("Start the preview or buy access to watch lectures.")}`);
+set(`<h2>Video Lectures</h2><div class="card"><div class="sp"></div></div>`);let d;try{d=await getIdx("lIndex")}catch{return set(`<h2>Video Lectures</h2>${note("Could not load lectures. Try again.","err")}`)}
+const L=(d?.items||[]).filter(x=>!pre||x.pv).map(x=>({id:x.id,subject:x.s,chapter:x.c,title:x.t,order:x.o}));set(`<h2>Video Lectures</h2><p>Chapter-wise topic lectures. Select a subject, then a chapter.</p><div id="lectureNav"></div>`);const box=$("#lectureNav");const by=(key)=>L.reduce((m,x)=>{(m[x[key]]??=[]).push(x);return m},{});const subj=by("subject");if(!L.length){box.innerHTML=note("No lectures have been published yet. New lectures added through the admin panel will appear here automatically.");return}const showSubjects=()=>{box.innerHTML=SUBJ.filter(x=>subj[x]).map(x=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-ls="${esc(x)}">${esc(x)} <span class="pill">${subj[x].length} chapters</span></button>`).join("");box.querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>showChapters(b.dataset.ls))};const showChapters=sj=>{const chs=[...new Set(subj[sj].map(x=>x.chapter))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lb">← Subjects</button><h3>${esc(sj)} — Chapters</h3>`+chs.map(c=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-lc="${esc(c)}">${esc(c)} <span class="pill">${subj[sj].filter(x=>x.chapter===c).length} lectures</span></button>`).join("");$("#lb").onclick=showSubjects;box.querySelectorAll("[data-lc]").forEach(b=>b.onclick=()=>showTopics(sj,b.dataset.lc))};const showTopics=(sj,ch)=>{const topics=L.filter(x=>x.subject===sj&&x.chapter===ch).sort((a,b)=>(+a.order||0)-(+b.order||0)||String(a.title).localeCompare(String(b.title),undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lcback">← Chapters</button><h3>${esc(sj)} — ${esc(ch)}</h3>`+topics.map(x=>`<div class="card"><b>${esc(x.title)}</b><br><button class="btn" data-w="${esc(x.id)}">Watch on YouTube ↗</button></div>`).join("");$("#lcback").onclick=()=>showChapters(sj);box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>watch(b.dataset.w))};showSubjects()},
 async read(){await lib("read","Read")},async revise(){await lib("revise","Revise")},
 async practice(){
 const a=acc(),pre=a==="preview";
@@ -139,14 +143,12 @@ const nav=$("#practiceNav"),body=$("#practiceBody");
 let chs=[],idx=null;
 try{
 const ck="qIndex|"+(pre?"p":"f"),cached=await cget(ck);
-const snap=await getDoc(doc(db,"settings","qIndex"));
-if(snap.exists()){
-idx=snap.data();
+idx=await getIdx("qIndex");
+if(idx){
 chs=(idx.chapters||[]).filter(x=>pre?x.p>0:x.n>0).map(x=>({...x,n:pre?x.p:x.n}));
 cset(ck,chs);
 }else if(Array.isArray(cached))chs=cached;
 }catch(e){try{const cached=await cget("qIndex|"+(pre?"p":"f"));if(Array.isArray(cached))chs=cached}catch{}}
-if(!chs.length&&!idx){try{const qs=await rows("questions");const m={};qs.forEach(q=>{const k=q.subject+"|"+q.chapter;const e=m[k]??={s:q.subject,c:q.chapter,n:0,p:0};e.n++;if(q.preview)e.p++});chs=Object.values(m).filter(x=>pre?x.p>0:x.n>0).map(x=>({...x,n:pre?x.p:x.n}))}catch{}}
 chs.sort((a,b)=>chapterCompare({c:a.c,uploadAt:a.at||0},{c:b.c,uploadAt:b.at||0}));
 const showSubjects=()=>{
 nav.innerHTML=SUBJ.map(s=>`<button class="btn alt" data-ps="${esc(s)}">${esc(s)}</button>`).join(" ");
@@ -180,12 +182,12 @@ show();
 showSubjects();
 },
 async test(){
-const a=acc(),pre=a==="preview";let T=[];
+const a=acc(),pre=a==="preview";let T=[],tidx=null;
 set(`<h2>Tests</h2><div id="testContent"><div class="card"><div class="sp"></div><p style="text-align:center">Loading tests…</p></div></div><h2>Past attempts</h2><div id="pa"><button class="btn alt" id="pab">View past attempts</button></div>`);
 const content=$("#testContent");
 if(["paid","preview"].includes(a)){
-try{const snap=await getDoc(doc(db,"settings","tIndex"));if(snap.exists())T=(snap.data().tests||[]).filter(t=>!pre||t.pv).map(t=>({id:t.id,title:t.t,type:t.ty,quarter:t.q||null,subject:t.s||"",chapter:t.c||"",duration:t.d||30,negative:t.ng||0,questions:Array.from({length:t.n||0}),n:t.n||0,uploadOrder:t.uploadOrder||0,uploadAt:t.uploadAt||0}));else T=await rows("tests")}
-catch{try{T=await rows("tests")}catch{T=[]}}
+try{tidx=await getIdx("tIndex");T=(tidx?.tests||[]).filter(t=>!pre||t.pv).map(t=>({id:t.id,title:t.t,type:t.ty,quarter:t.q||null,subject:t.s||"",chapter:t.c||"",duration:t.d||30,negative:t.ng||0,questions:Array.from({length:t.n||0}),n:t.n||0,uploadOrder:t.uploadOrder||0,uploadAt:t.uploadAt||0}))}
+catch{return content.innerHTML=note("Could not load tests. Try again.","err")}
 }
 const chapterOf=t=>{
 if(t.chapter)return String(t.chapter);
@@ -240,9 +242,8 @@ set(`<h2>Student Support</h2><div class="card"><label>Category<select id="ct">${
 $("#go").onclick=async()=>{if(!$("#sj").value||!$("#ms").value)return;await addDoc(collection(db,"tickets"),{uid:user.uid,name:me.name,category:$("#ct").value,subject:$("#sj").value.slice(0,120),status:"new",messages:[{from:"student",text:$("#ms").value.slice(0,2000),at:new Date().toISOString()}],createdAt:Timestamp.now()});render()};
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=async()=>{const v=document.querySelector(`[data-r="${b.dataset.s}"]`).value;if(!v)return;await updateDoc(doc(db,"tickets",b.dataset.s),{messages:arrayUnion({from:"student",text:v.slice(0,2000),at:new Date().toISOString()}),status:"new"});render()})}};
 async function lib(sec,name){const a=acc(),pre=a==="preview";let it=[],idx=null;
-if(["paid","preview"].includes(a)){try{const s=await getDoc(doc(db,"settings","iIndex"));if(s.exists()&&Array.isArray(s.data().items))idx=s.data()}catch{}
-if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,uploadOrder:x.uploadOrder||0,uploadAt:x.uploadAt||0,chunks:x.ch}));
-else{try{it=await rows("items",where("section","==",sec))}catch{it=[]}}}
+if(["paid","preview"].includes(a)){try{const d=await getIdx("iIndex");if(Array.isArray(d?.items))idx=d}catch{}
+if(idx)it=idx.items.filter(x=>x.sec===sec&&(!pre||x.pv)).map(x=>({id:x.id,section:x.sec,subject:x.s,chapter:x.c,title:x.t,kind:x.k==="pdf"?"pdf":"",order:x.o,uploadOrder:x.uploadOrder||0,uploadAt:x.uploadAt||0,chunks:x.ch}));}
 if(!it.length)return set(`<h2>${name}</h2>${note(acc()==="none"||acc()==="expired"?"Start the preview or buy access to read.":"No published material yet.")}`);
 set(`<h2>${name}</h2><input id="sr" placeholder="Search topics..."><div id="ls"></div><div id="vw"></div>`);const draw=()=>{const f=$("#sr").value.toLowerCase(),g={};it.filter(x=>(x.title+x.chapter+x.subject).toLowerCase().includes(f)).sort((a,b)=>{if(a.subject!==b.subject)return SUBJ.indexOf(a.subject)-SUBJ.indexOf(b.subject);return chapterCompare(a,b)||(a.order||0)-(b.order||0)}).forEach(x=>((g[x.subject]??={})[x.chapter]??=[]).push(x));
 $("#ls").innerHTML=SUBJ.filter(s=>g[s]).map(s=>[s,g[s]]).concat(Object.entries(g).filter(([s])=>!SUBJ.includes(s))).map(([s,c])=>`<details><summary><b>${esc(s)}</b></summary>${Object.entries(c).map(([ch,L])=>`<p><b>${esc(ch)}</b></p>${L.map(x=>`<button class="btn alt" data-i="${x.id}">${x.kind==="pdf"?"📄 ":""}${esc(x.title)}</button> `).join("")}`).join("")}</details>`).join("");
@@ -369,7 +370,7 @@ if("IntersectionObserver" in window){
 }
 }
 catch(e){if(alive()){pp.style.display="block";pp.textContent=(e&&e.message)?"Could not load this PDF: "+e.message:"Could not load this PDF. Please try again."}}}
-function runTest(t){ts={t,i:0,ans:[],mark:[],end:Date.now()+t.duration*6e4};clearInterval(ts.tm);ts.tm=setInterval(()=>{const l=ts.end-Date.now();if(l<=0){clearInterval(ts.tm);finish()}else if($("#tm"))$("#tm").textContent=Math.floor(l/6e4)+":"+String(Math.floor(l/1e3)%60).padStart(2,"0")},1000);paint()}
+function runTest(t){clearInterval(ts?.tm);ts={t,i:0,ans:[],mark:[],end:Date.now()+t.duration*6e4};clearInterval(ts.tm);ts.tm=setInterval(()=>{const l=ts.end-Date.now();if(l<=0){clearInterval(ts.tm);finish()}else if($("#tm"))$("#tm").textContent=Math.floor(l/6e4)+":"+String(Math.floor(l/1e3)%60).padStart(2,"0")},1000);paint()}
 function paint(){const{t,i,ans,mark}=ts,q=t.questions[i];set(`<div class="card"><b>${esc(t.title)}</b> · <span id="tm" class="pill"></span></div><div class="card"><p><b>${i+1}/${t.questions.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt ${ans[i]===k?"sel":""}" data-k="${k}">${esc(o)}</button>`).join("")}
 <button class="btn alt" id="pr">Prev</button> <button class="btn alt" id="mk">${mark[i]?"Unmark":"Mark"} review</button> <button class="btn alt" id="nx">Next</button></div><div class="card">${t.questions.map((_,k)=>`<span class="nq ${ans[k]!=null?"a":""} ${mark[k]?"m":""}" data-n="${k}">${k+1}</span>`).join("")}<p>Answered ${ans.filter(x=>x!=null).length}/${t.questions.length}</p><button class="btn bad" id="sb">Submit test</button></div>`);
 document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ans[i]=+b.dataset.k;paint()});document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{ts.i=+b.dataset.n;paint()});
@@ -382,5 +383,5 @@ function shrink(f){return new Promise((ok,no)=>{const im=new Image();im.onload=(
 $("#mb").onclick=e=>{e.stopPropagation();$("#nav").hidden=!$("#nav").hidden};$("#nav").onclick=()=>{$("#nav").hidden=true};document.addEventListener("click",e=>{if(!e.target.closest("#nav,#mb"))$("#nav").hidden=true});
 onAuthStateChanged(auth,async u=>{if(window.__reg)return;authReady=true;user=u||null;me=null;if(user){let snap=null;try{snap=await Promise.race([getDoc(doc(db,"users",user.uid)),new Promise((_,r)=>setTimeout(r,8000))])}catch{}
 if(snap&&snap.exists())me=snap.data();else if(snap&&!snap.exists()){try{const nm=String(user.email||"Student").split("@")[0].slice(0,80);await setDoc(doc(db,"users",user.uid),{name:nm,nameLower:nm.toLowerCase(),email:user.email||"",role:"student",status:"active",access:{},studentId:"WCA-"+user.uid.slice(0,6).toUpperCase(),createdAt:serverTimestamp()});me=(await getDoc(doc(db,"users",user.uid))).data()}catch{}}}
-render()});setTimeout(()=>{if($("#boot"))render()},6000);addEventListener("hashchange",render);
+render()});setTimeout(()=>{if($("#boot"))render()},6000);addEventListener("hashchange",()=>{clearInterval(ts?.tm);render()});app.addEventListener("click",e=>{if(e.target.closest('a[href="#/test"]')&&location.hash==="#/test")render()});
 </script></body></html>
