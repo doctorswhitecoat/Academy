@@ -67,7 +67,7 @@ const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='320' height='180'><tex
 function nav(){const l=user?[["","Home"],["dash","Student Profile"],["pay","Buy Access"],["faq","FAQs"],["support","Student Support"],["logout","Log out"]]:[["","Home"],["pay","Buy Access"],["faq","FAQs"],["login","Login"],["register","Register"]];
 $("#nav").innerHTML=l.map(([h,x])=>`<a href="#/${h}"${h==="logout"?' class="lo"':""}>${x}</a>`).join("")}
 const price=()=>{const exp=promo.expiresAt?.toMillis?.()||(promo.expiresAt?.seconds?promo.expiresAt.seconds*1000:0),on=!!promo.enabled&&exp>Date.now(),s=promo.standardPrice||5000,p=promo.promoPrice||3000;
-return`<div class="card"><span class="pill">${on?"Limited-time offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p} (40%). Offer ends ${new Date(exp).toLocaleString()}.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
+return`<div class="card"><span class="pill">${on?"Limited-time offer":"Standard price"}</span><p>${on?`<s>PKR ${s}</s> `:""}<b style="font-size:32px;color:var(--teal)">PKR ${on?p:s}</b></p>${on?`<p>You save PKR ${s-p} (${Math.round((s-p)/s*100)}%). Offer ends ${new Date(exp).toLocaleString()}.</p>`:""}<p>One-time payment · ${gen.paidDays||365} days access · no auto-renewal.</p></div>`};
 const R={
 "":()=>`<div class="tiles"><a class="sc c5" href="#/lectures"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 5 4-5 4z"/></svg>Lectures</a><a class="sc c1" href="#/read"><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Read</a><a class="sc c2" href="#/revise"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>Revise</a><a class="sc c3" href="#/practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Practice</a><a class="sc c4" href="#/test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Test</a></div><div id="an"></div>`,
 pricing:()=>`<h2>Pricing</h2>${price()}<a class="btn" href="#/pay">Buy access</a><p>${esc(gen.refundPolicy||"Refund requests are accepted within 24 hours of activation and reviewed individually. Change of mind alone is not a valid reason. Statutory consumer rights are unaffected.")}</p>`,
@@ -420,6 +420,7 @@ try{const Q=(await getIdx("qIndex"))?.chapters||[];
 let chosen=top(Q,x=>score(x.c,q),1);
 for(const c of chosen){for(const id of(pre?c.pb:c.b)||[]){const d=await getDoc(doc(db,"qbundles",id));(d.data()?.qs||[]).forEach(z=>{if(z.e)parts.push({title:c.s+", "+c.c,p:z.q+" "+z.e})})}}}catch{}
 let out="";for(const x of top(parts,x=>score(x.p,q),8)){const s=`[${x.title}] ${x.p}\n`;if(out.length+s.length>5000)break;out+=s}return out}
+const buy=m=>`<p>${esc(m)} Get paid access to keep learning with Clario.</p><p><a href="#/pay" data-buy>Get paid access →</a></p>`;
 async function send(){
 const t=inp.value.trim();if(!t||busy)return;busy=true;g("cls").disabled=true;inp.value="";inp.style.height="auto";
 add("clu",esc(t));hist.push({role:"user",content:t});const w=add("cla","<p>Thinking…</p>");const me0=owner;
@@ -427,13 +428,13 @@ try{if(!url){url=(await getDoc(doc(db,"settings","clario"))).data()?.url}if(!url
 const prev=hist.filter(m=>m.role==="user").slice(-2).map(m=>m.content);
 let ctx=await context(t);if(!ctx&&prev.length>1)ctx=await context(prev.join(" "));
 const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({messages:hist.slice(-6),context:ctx})});
-const j=await r.json();if(!r.ok)throw new Error(j.error);if(me0!==owner)return;
-hist.push({role:"assistant",content:j.answer});w.lastChild.innerHTML=fmt(j.answer)}
-catch(e){hist.pop();w.lastChild.innerHTML=`<p>${esc(e instanceof TypeError?"Could not reach Clario. Check your internet.":e.message)}</p>`}
+const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error),{upgrade:j.upgrade});if(me0!==owner)return;
+hist.push({role:"assistant",content:j.answer});w.lastChild.innerHTML=fmt(j.answer)+(j.left===1?"<p><small>1 free answer left.</small></p>":j.left===0?buy("That was your last free answer."):"")}
+catch(e){hist.pop();if(e.upgrade)w.lastChild.innerHTML=buy(e.message);else w.lastChild.innerHTML=`<p>${esc(e instanceof TypeError?"Could not reach Clario. Check your internet.":e.message)}</p>`}
 finally{busy=false;g("cls").disabled=false;w.scrollIntoView({block:"start"})}}
 g("clb").onclick=()=>{g("cl").hidden=false;document.body.style.overflow="hidden"};
 const close=()=>{g("cl").hidden=true;document.body.style.overflow=""};
-g("clx").onclick=close;g("clnew").onclick=()=>{if(!busy)hello()};g("cls").onclick=send;
+g("clx").onclick=close;box.addEventListener("click",e=>{if(e.target.closest("[data-buy]"))close()});g("clnew").onclick=()=>{if(!busy)hello()};g("cls").onclick=send;
 inp.oninput=()=>{inp.style.height="auto";inp.style.height=inp.scrollHeight+"px"};
 inp.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!matchMedia("(pointer:coarse)").matches){e.preventDefault();send()}};
 setInterval(()=>{const show=!!(user&&me&&["paid","preview"].includes(acc()));const id=user?.uid||null;if(id!==owner){owner=id;url=null;hello()}g("clb").hidden=!show||!!document.querySelector(".opt");if(!show&&!g("cl").hidden)close()},1000);
