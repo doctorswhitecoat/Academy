@@ -27,13 +27,14 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
 #pdfb svg{width:26px;height:26px;stroke:var(--teal);fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#pdfb:active{background:#e8f2ff}
 #pdfh span{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #pdfs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px}#pp{text-align:center;color:var(--mut);padding:40px 12px}
-#pdfs canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(13,47,91,.15)}.rq,.rq.ok,.rq.no,.rq.na{color:var(--ink)}.rq{border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid}.rq.ok{background:#e6f6ec;border-color:#2e9e5b}.rq.no{background:#fdeaea;border-color:#d64545}.rq.na{background:#fff3cd;border-color:#f0a500}.rq .rt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rq .rl{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;color:#fff}.rq.ok .rl{background:#2e9e5b}.rq.no .rl{background:#d64545}.rq.na .rl{background:#e69500}.rq .rqq{font-weight:600}.ly{color:#1769d1;font-weight:700}.lc{color:#17803d;font-weight:700}.le{color:#c62828;font-weight:700}</style></head><body>
+#pdfs canvas{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 8px;background:#fff;box-shadow:0 2px 8px rgba(13,47,91,.15)}.rq,.rq.ok,.rq.no,.rq.na{color:var(--ink)}.rq{border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid}.rq.ok{background:#e6f6ec;border-color:#2e9e5b}.rq.no{background:#fdeaea;border-color:#d64545}.rq.na{background:#fff3cd;border-color:#f0a500}.rq .rt{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.rq .rl{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;color:#fff}.rq.ok .rl{background:#2e9e5b}.rq.no .rl{background:#d64545}.rq.na .rl{background:#e69500}.rq .rqq{font-weight:600}.ly{color:#1769d1;font-weight:700}.lc{color:#17803d;font-weight:700}.le{color:#c62828;font-weight:700}.c6{background:linear-gradient(135deg,#e5484d,#b3261e)}.skc{margin:0 0 12px}.skh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.skbar{height:12px;border-radius:8px;background:#e3ebf5;overflow:hidden}.skbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f2a022,#d9600a);transition:width .5s}.skbar.done i{background:linear-gradient(90deg,#1faa59,#0f8a45)}.skd{display:flex;gap:8px;margin:10px 0}.skd span{width:30px;height:30px;border-radius:50%;background:#eef2f8;color:#6b7a90;font-size:12px;display:flex;align-items:center;justify-content:center}.skd span.on{background:#1faa59;color:#fff}.skc summary{cursor:pointer;color:var(--teal)}.mkd summary{cursor:pointer}
+</style></head><body>
 <header><a class="brand" href="#/"><span class="lg"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v10a8 8 0 0 0 16 0V8"/><path d="M22 26v4a8 8 0 0 0 16 0v-3"/><circle cx="38" cy="23" r="4" fill="#fff"/><circle cx="14" cy="8" r="1.6" fill="#fff"/><circle cx="30" cy="8" r="1.6" fill="#fff"/></svg></span><span><b>White Coat Academy</b></span></a><button id="mb" aria-label="Menu"><span></span><span></span><span></span></button></header><nav id="nav" hidden></nav><main id="app"><div id="boot" style="padding:40px 16px;text-align:center;color:#5b6f82"><div class="sp"></div>Loading…</div></main>
 <script>if(location.hash&&location.hash!=="#/"){var bb=document.getElementById("boot");bb.style.cssText="padding:40px 16px;text-align:center;color:#5b6f82";bb.innerHTML='<div class="sp"></div>Loading…'}function sh(m){var b=document.getElementById("boot");if(b)b.innerHTML+="<p><b>Error:</b> "+m+"</p>"}addEventListener("error",function(e){sh(e.message)});addEventListener("unhandledrejection",function(e){sh((e.reason&&e.reason.message)||e.reason)});setTimeout(function(){var b=document.getElementById("boot");if(b)b.insertAdjacentHTML("afterbegin","<p>Still loading. Check your internet connection and refresh. If this stays, the page could not start (Firebase settings or domain not set).</p>")},12000)</script><footer id="ft">© White Coat Academy</footer>
 <script type="module" onerror="var b=document.getElementById('boot');if(b)b.innerHTML+='<p><b>Problem:</b> Firebase files could not be downloaded. Your network may be blocking Google. Try mobile data or a different Wi-Fi, and open the link in Chrome.</p>'">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendEmailVerification,sendPasswordResetEmail,signOut}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import{initializeFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,addDoc,writeBatch,limit,orderBy,onSnapshot,Timestamp,serverTimestamp,arrayUnion}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import{initializeFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,addDoc,writeBatch,limit,orderBy,onSnapshot,deleteDoc,Timestamp,serverTimestamp,arrayUnion}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 /* ===== PASTE YOUR FIREBASE CONFIG HERE ===== */
 const CFG={apiKey:"AIzaSyB7ly6kO6N5Eqc2d6RL2r9FnKR23U2xhfo",authDomain:"whitecoat-a17e4.firebaseapp.com",projectId:"whitecoat-a17e4",appId:"1:876316492229:web:48c775a827cf68e8fc8bac"};
 /* =========================================== */
@@ -87,8 +88,60 @@ localStorage.setItem("wca-claim",user.uid);
 unwatch=onSnapshot(ref,s=>{const x=s.data();if(!x||s.metadata.hasPendingWrites)return;if(x.status==="suspended")kick("Your account is suspended. Please contact Student Support.");else if(x.session&&x.session!==DEV)kick("You were logged out because your account was opened on your other device.")});
 }catch(e){console.warn("device check",e)}
 return true}
+/* ===== STREAK + MISTAKES HELPERS ===== */
+const SKC={on:true,hours:3,idle:5,rules:"Stay active on the site for the required hours each day to keep your streak. Study time adds up across the day, in one go or in parts. Time counts only while the page is open and you are using it. Watching a lecture counts only if you come back to the site within 2 hours of opening it. If you miss a day, your streak goes back to zero. A new day starts at midnight Pakistan time."};
+let SK=null,skUid=null,skSec=0,skBase=0,skDay="",skLast=Date.now(),skAct=Date.now(),skFlushed=0,skDirty=false,skLoading=false,skRetry=0;
+const dkey=t=>new Date(+t+18e6).toISOString().slice(0,10);
+const streakOf=(days,hrs)=>{const need=hrs*3600,ok=t=>(days[dkey(t)]||0)>=need;let t=Date.now(),n=0;if(!ok(t))t-=864e5;while(ok(t)){n++;t-=864e5}return n};
+const fmtT=s=>{const m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h "+(m%60)+"m":m+"m"};
+async function skLoad(){
+if(skLoading||!user||!me||me.role!=="student"||acc()!=="paid")return;
+skLoading=true;skRetry=Date.now()+6e4;
+try{const[c,d]=await Promise.all([getDoc(doc(db,"settings","streak")),getDoc(doc(db,"streaks",user.uid))]),z=c.exists()?c.data():{};
+Object.assign(SKC,{on:z.on!==false,hours:Math.min(12,Math.max(.5,+z.hours||3)),idle:Math.min(30,Math.max(1,+z.idle||5)),rules:z.rules||SKC.rules});
+const days=d.exists()?(d.data().days||{}):{};
+SK={days};skUid=user.uid;skDay=dkey(Date.now());skBase=days[skDay]||0;skSec=0;skDirty=false;skFlushed=Date.now();skLast=Date.now()}catch(e){}
+skLoading=false;paintStreak()}
+async function skFlush(){if(!skUid||!skDirty)return;skDirty=false;skFlushed=Date.now();
+try{await setDoc(doc(db,"streaks",skUid),{uid:skUid,name:String(me?.name||"").slice(0,80),studentId:String(me?.studentId||""),days:{[skDay]:Math.round(skBase+skSec)},updatedAt:Timestamp.now()},{merge:true})}catch(e){skDirty=true}}
+function paintStreak(){const el=$("#sk");if(!el)return;
+if(!user||!me||me.role!=="student"||acc()!=="paid"||!SKC.on){el.innerHTML="";return}
+if(!SK){el.innerHTML='<div class="card skc"><b>🔥 Study streak</b><p>Loading…</p></div>';return}
+const hrs=SKC.hours,need=hrs*3600,today=SK.days[dkey(Date.now())]||0,n=streakOf(SK.days,hrs),pct=Math.min(100,Math.round(today/need*100));
+if(!el.querySelector("[data-b]"))el.innerHTML='<div class="card skc" data-b="1"><div class="skh"><b id="skn"></b><span id="skt"></span></div><div class="skbar"><i id="skb"></i></div><div class="skd" id="skd"></div><details><summary>Streak rules</summary><p id="skr" style="white-space:pre-line"></p></details></div>';
+$("#skn").textContent="🔥 "+n+(n===1?" day":" days")+" streak";
+$("#skt").textContent="Today "+fmtT(today)+" of "+fmtT(need);
+$("#skb").style.width=pct+"%";$("#skb").parentNode.className="skbar"+(pct>=100?" done":"");
+let ds="";for(let i=6;i>=0;i--){const t=Date.now()-i*864e5,ok=(SK.days[dkey(t)]||0)>=need;ds+=`<span class="${ok?"on":""}">${"SMTWTFS"[new Date(t+18e6).getUTCDay()]}</span>`}
+$("#skd").innerHTML=ds;$("#skr").textContent=SKC.rules+"\nRequired: "+fmtT(need)+" active per day."}
+["pointerdown","keydown","touchstart","wheel"].forEach(e=>addEventListener(e,()=>{skAct=Date.now()},{passive:true}));
+addEventListener("scroll",()=>{skAct=Date.now()},{capture:true,passive:true});
+let lecAt=0;
+const lecStart=()=>{if(skUid&&SKC.on&&acc()==="paid"&&!lecAt)lecAt=Date.now()};
+function lecBack(){if(!lecAt)return;const s=(Date.now()-lecAt)/1000;lecAt=0;
+if(!skUid||!SKC.on||acc()!=="paid"||s>7200||s<1)return;
+const day=dkey(Date.now());if(day!==skDay){skFlush();skDay=day;SK.days[day]=SK.days[day]||0;skBase=SK.days[day];skSec=0}
+skSec+=s;skDirty=true;SK.days[skDay]=Math.round(skBase+skSec);skFlush();paintStreak()}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")skFlush();else lecBack()});addEventListener("pagehide",skFlush);addEventListener("focus",lecBack);
+setInterval(()=>{
+if(skUid&&(!user||user.uid!==skUid)){skUid=null;SK=null}
+if(!user||!me)return;
+if(!skUid){if(Date.now()>skRetry)skLoad();return}
+const now=Date.now(),dt=Math.min(10,(now-skLast)/1000);skLast=now;
+if(!SKC.on||acc()!=="paid")return;
+const day=dkey(now);
+if(day!==skDay){skFlush();skDay=day;SK.days[day]=SK.days[day]||0;skBase=SK.days[day];skSec=0}
+const v=document.querySelector("video"),playing=v&&!v.paused&&!v.ended;
+if(document.visibilityState==="visible"&&(playing||now-skAct<SKC.idle*6e4)){skSec+=dt;skDirty=true;SK.days[skDay]=Math.round(skBase+skSec)}
+if(skDirty&&now-skFlushed>3e5)skFlush();
+if($("#sk"))paintStreak()},5000);
+const mkey=async s=>{const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(h)].slice(0,10).map(x=>x.toString(16).padStart(2,"0")).join("")};
+async function saveM(kind,subject,chapter,q,sel){
+if(!user||!q||!q.question||!Array.isArray(q.options)||!Number.isInteger(q.correct)||!Number.isInteger(sel))return;
+try{const k=await mkey(kind+"|"+subject+"|"+chapter+"|"+q.question+"|"+q.options.join("|"));
+await setDoc(doc(db,"mistakes",user.uid+"_"+k),{uid:user.uid,kind,subject:String(subject||"General").slice(0,60),chapter:String(chapter||"General").slice(0,120),q:String(q.question).slice(0,1500),o:q.options.slice(0,8).map(x=>String(x).slice(0,400)),c:q.correct,sel,e:String(q.explanation||"").slice(0,3000),at:Timestamp.now()})}catch(e){}}
 const R={
-"":()=>`<div class="tiles"><a class="sc c5" href="#/lectures"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 5 4-5 4z"/></svg>Lectures</a><a class="sc c1" href="#/read"><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Read</a><a class="sc c2" href="#/revise"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>Revise</a><a class="sc c3" href="#/practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Practice</a><a class="sc c4" href="#/test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Test</a></div><div id="an"></div>`,
+"":()=>`<div id="sk"></div><div class="tiles"><a class="sc c5" href="#/lectures"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 5 4-5 4z"/></svg>Lectures</a><a class="sc c1" href="#/read"><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg>Read</a><a class="sc c2" href="#/revise"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg>Revise</a><a class="sc c3" href="#/practice"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Practice</a><a class="sc c4" href="#/test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Test</a><a class="sc c6" href="#/mistakes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Mistakes</a></div><div id="an"></div>`,
 pricing:()=>`<h2>Pricing</h2>${price()}<a class="btn" href="#/pay">Buy access</a><p>${esc(gen.refundPolicy||"Refund requests are accepted within 24 hours of activation and reviewed individually. Change of mind alone is not a valid reason. Statutory consumer rights are unaffected.")}</p>`,
 faq:()=>`<h2>FAQs</h2>${(faqs||FAQ0).map(x=>`<details><summary>${esc(x.q)}</summary><p class="body">${esc(x.a)}</p></details>`).join("")}<p>${esc(gen.contact||"")}</p>`,
 about:()=>`<h2>About White Coat Academy</h2><div class="card"><p>One place to learn, revise, practise and test yourself for MDCAT, at a price students can afford.</p><h3>Lectures</h3><p>Video lectures to build each topic from the start, so you can learn at your own pace.</p><h3>Read</h3><p>Study material arranged by subject and chapter, so you spend time studying instead of searching.</p><h3>Revise</h3><p>Focused revision material to refresh key points before tests.</p><h3>Practice</h3><p>Chapter questions that show what you understand and what needs another look.</p><h3>Test</h3><p>Timed tests that train your speed, accuracy and exam confidence.</p></div><div class="card" style="border:2px solid var(--teal)"><h3>★ Clario: your personal AI tutor</h3><p>Books give everyone the same explanation. <b>Clario answers your question.</b></p><ul><li>Ask why, how or what is the difference, at any time of day.</li><li>Get a direct, simple explanation, and ask follow-ups until it is clear.</li><li>It starts from the academy’s material and can also explain related concepts beyond the book.</li><li>Challenge an answer and ask it to check again.</li><li>It keeps you focused on study.</li></ul><p>Clario is an AI and can make mistakes, so check important facts with your books.</p></div>`,
@@ -96,16 +149,17 @@ terms:()=>`<h2>Terms and Conditions</h2><div class="card"><h3>Your account and d
 privacy:()=>`<h2>Privacy Policy</h2><div class="card"><h3>What we collect</h3><ul><li>Your name, email and student ID.</li><li>Payment details you submit, including wallet or bank name, sender name, mobile number, transaction ID and screenshot.</li><li>Test attempts, support messages and refund requests.</li><li>A random code that identifies your mobile and laptop.</li></ul><h3>Why we use it</h3><p>Only to run your account, verify payments, grant access, support your study, prevent misuse and meet legal duties. We do not sell your data.</p><h3>Services that process it</h3><p>Accounts and records are stored with Google Firebase. Clario questions pass through Cloudflare to AI providers such as Groq or Google, which may store or review them under their own policies. <b>Do not type personal information into Clario.</b></p><h3>Protection and your choices</h3><p>Access to records is restricted to authorised academy admins and staff. No online service can promise complete security. To correct or delete your data, contact Student Support; we may keep payment records where required.</p><p>${esc(gen.contact||"")}</p></div>`,
 login:()=>`<h2>Login</h2><div class="card"><label>Email<input id="e" type="email"></label><label>Password<input id="p" type="password"></label><button class="btn" id="go">Login</button> <button class="btn alt" id="rs">Reset password</button><div id="m"></div></div>`,
 register:()=>`<h2>Create account</h2><div class="card"><label>Full name<input id="n"></label><label>Email<input id="e" type="email"></label><label>Password (8+)<input id="p" type="password"></label><button class="btn" id="go">Register</button><div id="m"></div></div>`};
-const GATE=["dash","lectures","read","revise","practice","test","support"];
+const GATE=["dash","lectures","read","revise","practice","test","mistakes","support"];
 let authReady=false;
 async function render(){const h=(location.hash||"#/" ).slice(2);if(authReady&&!user&&h===""){location.hash="#/register";return}if(h==="logout"){await signOut(auth);await cclear();location.hash="#/";return}
 if(!user&&GATE.includes(h)){location.hash="#/login";return}
 if(!window.loaded){window.loaded=1;let hit=null;try{const z=JSON.parse(sessionStorage.getItem("wca-set")||"null");if(z&&Date.now()-z.t<6e5)hit=z}catch(e){}
 if(hit){promo=hit.p||{};gen=hit.g||{}}else Promise.race([Promise.all([getDoc(doc(db,"settings","promo")),getDoc(doc(db,"settings","general"))]),new Promise((_,r)=>setTimeout(r,8000))]).then(([a,b])=>{promo=a.data()||{};gen=b.data()||{};try{sessionStorage.setItem("wca-set",JSON.stringify({t:Date.now(),p:promo,g:gen}))}catch(e){}render()}).catch(()=>{})}
 if(h==="faq"&&!faqAsked){faqAsked=true;getDoc(doc(db,"settings","faq")).then(d=>{faqs=d.data()?.list||null;render()}).catch(()=>{faqAsked=false})}
-nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v18"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
+nav();$("#ft").textContent=["© White Coat Academy",gen.contact,"v20"].filter(Boolean).join(" · ");if(R[h])set(R[h]());else await V[h]?.();wire(h)}
 async function wire(h){const m=t=>$("#m")&&($("#m").innerHTML=t);
 if(h===""||h==="dash")nameBanner();
+if(h==="")paintStreak();
 if(h===""){try{let z=null;try{z=JSON.parse(sessionStorage.getItem("wca-an")||"null")}catch(e){}
 let L;if(z&&Date.now()-z.t<6e5)L=z.l;else{const a=await getDocs(query(collection(db,"announcements"),orderBy("at","desc"),limit(3)));L=a.docs.map(d=>({t:d.data().title,x:d.data().text}));try{sessionStorage.setItem("wca-an",JSON.stringify({t:Date.now(),l:L}))}catch(e){}}
 if($("#an"))$("#an").innerHTML=L.map(d=>`<div class="card"><b>${esc(d.t)}</b><p>${esc(d.x)}</p></div>`).join("")}catch{}}
@@ -135,7 +189,7 @@ $("#rs2").onclick=async()=>{const d=$("#rd").value.trim();if(d.length<10)return 
 try{await setDoc(doc(db,"refunds",user.uid),{uid:user.uid,name:me.name,email:me.email||"",studentId:me.studentId,category:$("#rc").value,details:d.slice(0,1000),status:"requested",activatedAt:me.access.activatedAt,createdAt:Timestamp.now()});refundCard()}
 catch(e){$("#rs2").disabled=false;$("#rm").innerHTML=note("Could not submit. The 24-hour refund window may have ended, or you already submitted a request.","err")}}}
 const IDX={};const getIdx=async id=>{const k=user.uid+acc()+id,h=IDX[k];if(h&&Date.now()-h.t<6e5)return h.d;const s=await getDoc(doc(db,"settings",id)),d=s.exists()?s.data():null;if(d)IDX[k]={t:Date.now(),d};return d};
-async function watch(id){const w=window.open("","_blank");try{const k="lec|"+id;let u=await cget(k);if(!u){u=(await getDoc(doc(db,"lectures",id))).data().url;cset(k,u)}if(!/^https:\/\//i.test(u))throw 0;if(w){w.opener=null;w.location.href=u}else location.href=u}catch{w?.close();alert("Could not open this lecture.")}}
+async function watch(id){lecStart();const w=window.open("","_blank");try{const k="lec|"+id;let u=await cget(k);if(!u){u=(await getDoc(doc(db,"lectures",id))).data().url;cset(k,u)}if(!/^https:\/\//i.test(u))throw 0;if(w){w.opener=null;w.location.href=u}else location.href=u}catch{w?.close();alert("Could not open this lecture.")}}
 const V={
 async dash(){const a=acc();let pays=[],tks=[];try{pays=(await getDocs(query(collection(db,"payments"),where("uid","==",user.uid)))).docs.map(d=>d.data())}catch{}
 if(!isAdm()){try{tks=(await getDocs(query(collection(db,"tickets"),where("uid","==",user.uid)))).docs.map(d=>({id:d.id,...d.data()}))}catch{}}
@@ -164,6 +218,23 @@ async lectures(){const a=acc(),pre=a==="preview";if(!["paid","preview"].includes
 set(`<h2>Video Lectures</h2><div class="card"><div class="sp"></div></div>`);let d;try{d=await getIdx("lIndex")}catch{return set(`<h2>Video Lectures</h2>${note("Could not load lectures. Try again.","err")}`)}
 const L=(d?.items||[]).filter(x=>!pre||x.pv).map(x=>({id:x.id,subject:x.s,chapter:x.c,title:x.t,order:x.o}));set(`<h2>Video Lectures</h2><p>Chapter-wise topic lectures. Select a subject, then a chapter.</p><div id="lectureNav"></div>`);const box=$("#lectureNav");const by=(key)=>L.reduce((m,x)=>{(m[x[key]]??=[]).push(x);return m},{});const subj=by("subject");if(!L.length){box.innerHTML=note("No lectures have been published yet. New lectures added through the admin panel will appear here automatically.");return}const showSubjects=()=>{box.innerHTML=SUBJ.filter(x=>subj[x]).map(x=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-ls="${esc(x)}">${esc(x)} <span class="pill">${subj[x].length} chapters</span></button>`).join("");box.querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>showChapters(b.dataset.ls))};const showChapters=sj=>{const chs=[...new Set(subj[sj].map(x=>x.chapter))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lb">← Subjects</button><h3>${esc(sj)} — Chapters</h3>`+chs.map(c=>`<button class="btn alt" style="display:block;width:100%;text-align:left;margin:6px 0" data-lc="${esc(c)}">${esc(c)} <span class="pill">${subj[sj].filter(x=>x.chapter===c).length} lectures</span></button>`).join("");$("#lb").onclick=showSubjects;box.querySelectorAll("[data-lc]").forEach(b=>b.onclick=()=>showTopics(sj,b.dataset.lc))};const showTopics=(sj,ch)=>{const topics=L.filter(x=>x.subject===sj&&x.chapter===ch).sort((a,b)=>(+a.order||0)-(+b.order||0)||String(a.title).localeCompare(String(b.title),undefined,{numeric:true,sensitivity:"base"}));box.innerHTML=`<button class="btn alt" id="lcback">← Chapters</button><h3>${esc(sj)} — ${esc(ch)}</h3>`+topics.map(x=>`<div class="card"><b>${esc(x.title)}</b><br><button class="btn" data-w="${esc(x.id)}">Watch on YouTube ↗</button></div>`).join("");$("#lcback").onclick=()=>showChapters(sj);box.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>watch(b.dataset.w))};showSubjects()},
 async read(){await lib("read","Read")},async revise(){await lib("revise","Revise")},
+async mistakes(){
+if(!["paid","preview"].includes(acc()))return set(`<h2>Mistakes</h2>${note("Start the preview or buy access to use Mistakes.")}`);
+set(`<h2>Mistakes</h2><div id="mkb"><div class="card"><div class="sp"></div><p style="text-align:center">Loading your mistakes…</p></div></div>`);
+let L=[],openKey="";const body=$("#mkb");
+try{L=(await getDocs(query(collection(db,"mistakes"),where("uid","==",user.uid)))).docs.map(d=>({id:d.id,...d.data()}))}catch{return body.innerHTML=note("Could not load your mistakes. Check your internet and try again.","err")}
+const card=x=>`<div class="rq no"><p class="rqq">${esc(x.q)}</p><p><span class="ly">Your answer:</span> ${x.o&&x.o[x.sel]!=null?esc(x.o[x.sel]):"Not answered"}<br><span class="lc">Correct answer:</span> ${esc((x.o||[])[x.c]??"")}</p><p><span class="le">Explanation:</span> ${esc(x.e||"No explanation added.")}</p><button class="btn alt" data-rm="${esc(x.id)}">I have learned this, remove</button></div>`;
+const home=()=>{const P=L.filter(x=>x.kind==="practice").length,T=L.filter(x=>x.kind==="test").length;
+body.innerHTML=`<p>Questions you get wrong are saved here with the correct answer and explanation, so you can revise your weak chapters quickly.</p><div class="card"><b>Practice Mistakes</b> <span class="pill">${P}</span><br><button class="btn" data-k="practice">Open</button></div><div class="card"><b>Test Mistakes</b> <span class="pill">${T}</span><br><button class="btn" data-k="test">Open</button></div>`;
+body.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>show(b.dataset.k))};
+const show=kind=>{const A=L.filter(x=>x.kind===kind),by={};
+A.forEach(x=>{const s=x.subject||"General",c=x.chapter||"General";((by[s]=by[s]||{})[c]=by[s][c]||[]).push(x)});
+const rank=s=>SUBJ.indexOf(s)<0?9:SUBJ.indexOf(s),subs=Object.keys(by).sort((a,b)=>rank(a)-rank(b));
+body.innerHTML=`<button class="btn alt" id="mkback">← Back</button><h3>${kind==="practice"?"Practice":"Test"} Mistakes</h3><p>Chapters with the most mistakes are listed first, so you can see your weak areas.</p>`+(subs.map(s=>`<h4>${esc(s)}</h4>`+Object.entries(by[s]).sort((a,b)=>b[1].length-a[1].length).map(([c,arr])=>{const key=s+"|"+c;return`<details class="card mkd" data-ck="${esc(key)}" ${openKey===key?"open":""}><summary><b>${esc(c)}</b> <span class="pill">${arr.length}</span></summary>${arr.sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0)).map(card).join("")}</details>`}).join("")).join("")||note("No mistakes saved here yet. Keep practising!","ok"));
+$("#mkback").onclick=home;
+body.querySelectorAll("details").forEach(d=>d.ontoggle=()=>{if(d.open)openKey=d.dataset.ck});
+body.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await deleteDoc(doc(db,"mistakes",b.dataset.rm));openKey=b.closest("details").dataset.ck;L=L.filter(x=>x.id!==b.dataset.rm);show(kind)}catch{b.disabled=false;alert("Could not remove it. Try again.")}})};
+home()},
 async practice(){
 const a=acc(),pre=a==="preview";
 if(!["paid","preview"].includes(a))return set(`<h2>Practice</h2>${note(a==="none"||a==="expired"?"Start the preview or buy access to practise.":"No published questions yet.")}`);
@@ -204,7 +275,7 @@ if(L.length)cset(ck,L);
 if(!L.length)return $("#q").innerHTML=note("No questions found in this chapter.");
 let i=0;const show=()=>{if(i>=L.length)return $("#q").innerHTML=note("Chapter finished.","ok");
 const q=L[i];$("#q").innerHTML=`<div class="card"><p><b>${i+1}/${L.length}.</b> ${esc(q.question)}</p>${q.options.map((o,k)=>`<button class="opt" data-k="${k}">${esc(o)}</button>`).join("")}<div id="fe"></div></div>`;
-document.querySelectorAll("#q .opt").forEach(b=>b.onclick=()=>{document.querySelectorAll("#q .opt").forEach(x=>{x.disabled=1;if(+x.dataset.k===q.correct)x.classList.add("good")});if(+b.dataset.k!==q.correct)b.classList.add("wrong");
+document.querySelectorAll("#q .opt").forEach(b=>b.onclick=()=>{document.querySelectorAll("#q .opt").forEach(x=>{x.disabled=1;if(+x.dataset.k===q.correct)x.classList.add("good")});if(+b.dataset.k!==q.correct){b.classList.add("wrong");saveM("practice",sj,cp,q,+b.dataset.k)}
 $("#fe").innerHTML=note((+b.dataset.k===q.correct?"Correct. ":"Incorrect. ")+(q.explanation||""),+b.dataset.k===q.correct?"ok":"err")+`<button class="btn" id="nx">Next</button>`;$("#nx").onclick=()=>{i++;show()}})};
 show();
 };
@@ -407,6 +478,7 @@ $("#pr").onclick=()=>{if(i>0){ts.i--;paint()}};$("#nx").onclick=()=>{if(i<t.ques
 $("#sb").onclick=()=>{const un=t.questions.length-ans.filter(x=>x!=null).length;if(confirm(`Submit now? ${un} unanswered.`))finish()}}
 async function finish(){clearInterval(ts.tm);const{t,ans}=ts;let c=0,w=0;t.questions.forEach((q,i)=>{if(ans[i]==null)return;ans[i]===q.correct?c++:w++});const neg=+t.negative||0,score=+(c-w*neg).toFixed(2),pct=Math.max(0,Math.round(score/t.questions.length*100));
 try{await addDoc(collection(db,"attempts"),{uid:user.uid,testId:t.id,title:t.title,answers:ans.map(x=>x??-1),score,total:t.questions.length,correct:c,wrong:w,pct,at:Timestamp.now()})}catch{}
+(async()=>{try{const ix=(await getIdx("tIndex"))?.tests?.find(x=>x.id===t.id),lab={quarter:"Quarter Tests",flp:"Full Length Papers",mock:"Mock Tests"},sb=ix?.s||t.subject||lab[t.type]||"Tests",ch=ix?.c||t.chapter||t.title||"Test";t.questions.forEach((q,i)=>{if(ans[i]!=null&&ans[i]!==q.correct)saveM("test",sb,ch,q,ans[i])})}catch{}})();
 set(`<h2>Result</h2><div class="card"><b>${score}/${t.questions.length}</b> (${pct}%)<br>Correct ${c} · Incorrect ${w} · Unanswered ${t.questions.length-c-w}</div>${t.questions.map((q,i)=>{const a=ans[i],st=a==null?"na":a===q.correct?"ok":"no",lab=st==="ok"?"Correct":st==="no"?"Wrong":"Not answered";return `<div class="rq ${st}"><div class="rt"><b>${i+1}.</b><span class="rl">${lab}</span></div><p class="rqq">${esc(q.question)}</p><p><span class="ly">Your answer:</span> ${a==null?"Not answered":esc(q.options[a])}<br><span class="lc">Correct answer:</span> ${esc(q.options[q.correct])}</p><p><span class="le">Explanation:</span> ${esc(q.explanation||"")}</p></div>`}).join("")}<a class="btn" href="#/test">Back to tests</a>`)}
 function shrink(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.6))};im.onerror=no;im.src=URL.createObjectURL(f)})}
 $("#mb").onclick=e=>{e.stopPropagation();$("#nav").hidden=!$("#nav").hidden};$("#nav").onclick=()=>{$("#nav").hidden=true};document.addEventListener("click",e=>{if(!e.target.closest("#nav,#mb"))$("#nav").hidden=true});
