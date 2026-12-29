@@ -37,8 +37,8 @@ main{padding-bottom:104px}.card,details{border-radius:18px;box-shadow:0 2px 10px
 h2{font-size:23px;line-height:1.3}.body{line-height:1.8}.btn{border-radius:12px}
 .opt{border-radius:14px;padding:14px;margin:9px 0}.opt.good{border-color:#16a085;background:#e6f6f2}.opt.wrong{border-color:#dc3545;background:#fdecee}
 .nq{border-radius:10px}:focus-visible{outline:3px solid #e59a27;outline-offset:2px}
-.hi{margin:0 0 12px;font-size:19px;font-weight:700}
-#cx{background:#071c36;color:#fff;border-radius:24px;padding:20px;margin:0 0 22px;box-shadow:0 14px 30px #071c3640;border:1px solid #2a5da8}
+.hi{margin:0 0 14px;overflow-wrap:anywhere;font-size:19px;font-weight:700}
+#cx{background:#071c36;color:#fff;border-radius:24px;padding:20px;margin:22px 0 14px;box-shadow:0 14px 30px #071c3640;border:1px solid #2a5da8}
 #cx .t{display:flex;gap:14px;align-items:center}#cx img{width:76px;height:76px;border-radius:50%;flex:none;box-shadow:0 0 0 3px #16a085,0 0 24px #1769d1}
 #cx h2{margin:0;font-size:30px}#cx p{margin:2px 0;color:#c5d8f2;font-size:14px}
 #cx button{font:inherit;cursor:pointer;min-height:44px}#cx .q{display:block;width:100%;text-align:left;margin-top:8px;padding:9px 14px;border-radius:12px;border:1px solid #ffffff2b;background:#ffffff10;color:#fff;font-size:14px}
@@ -57,6 +57,31 @@ h2{font-size:23px;line-height:1.3}.body{line-height:1.8}.btn{border-radius:12px}
 body.home #clb,body.exam #clb,body.exam #bn,body.out #bn{display:none}
 #clh{background:#071c36;color:#fff}#clf button{background:#071c36}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><style>/* inner screens + Clario: same palette as Home */
+#app>h2{background:#071c36;color:#fff;border-radius:20px;padding:18px 20px;margin:0 0 16px;box-shadow:0 10px 22px #071c362e;border-bottom:4px solid #16a085}
+#app h3{font-size:18px;line-height:1.35}#app h4{color:#1769d1;margin:18px 0 8px}
+#app button:is([data-ps],[data-ts],[data-ls],[data-lc],[data-t],[data-s],[data-i],#quarterOpen,#flpOpen,#mockOpen){display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;margin:8px 0;padding:14px 16px;background:#fff;color:#071c36;border:1px solid var(--line);border-left:4px solid #1769d1;border-radius:16px;box-shadow:0 3px 12px #071c360d}
+#app button:is([data-ps],[data-ts],[data-ls],[data-lc],[data-t],[data-s],[data-i],#quarterOpen,#flpOpen,#mockOpen)::after{content:"›";margin-left:auto;font-size:22px;line-height:1;color:#1769d1}
+#app button[data-i].seen{border-left-color:#16a085}#app button[data-i].seen::after{content:"✓";color:#0f7d68}
+#app :is(#pback,#testBack,#lb,#mkback,#pr){background:#e8f1fd;border-color:transparent;color:#071c36}
+#app details{border:1px solid var(--line);padding:14px 16px}#app summary{cursor:pointer;font-weight:600}#app details[open]>summary{color:#1769d1;margin-bottom:8px}
+#app .card .btn:not(.alt):not(.bad){background:#1769d1}
+#app input:not([type=checkbox]),#app select,#app textarea{border-radius:14px;background:#fff;color:#071c36}#app :is(input,select,textarea):focus{border-color:#1769d1;box-shadow:0 0 0 3px #1769d126;outline:0}
+#app .opt{box-shadow:0 2px 8px #071c360a}#app .opt.sel{background:#e8f1fd;border-color:#1769d1}
+#app .nq.a{background:#071c36;color:#fff;border-color:#071c36}#app .nq.m{outline:3px solid #e59a27}
+#app .body{color:#14263f}#app table{background:#fff}#app th{background:#071c36;color:#fff}
+#app .rq{box-shadow:0 2px 10px #071c360d;border-width:1px;border-left-width:5px}
+#app iframe,#app video{max-width:100%;border-radius:16px}#app .sp{border-top-color:#16a085}
+#pdfh{background:#071c36;color:#fff;border-color:#16a085}
+body #cl{background:#f4f8fc;color:#071c36}
+body #clh{background:#071c36;color:#fff;border-bottom:3px solid #16a085;padding-top:max(10px,env(safe-area-inset-top))}
+body #clh button{background:transparent;color:#fff;border-color:#ffffff40}
+body .cla>div{background:#fff;border:1px solid #dfe8f3;border-radius:6px 18px 18px 18px;padding:11px 14px}
+body .clu div{background:#071c36;color:#fff;border-radius:18px 6px 18px 18px}
+body #clf{background:#fff;border-color:#c9d9ee}body #clf button{background:#1769d1}
+body #cln{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+body #clb{bottom:calc(76px + env(safe-area-inset-bottom));width:auto;height:54px;border:2px solid #16a085;background:#071c36}
+body #clb img{width:42px;height:42px}
 </style></head><body>
 <header><a class="brand" href="#/"><span class="lg"><svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8v10a8 8 0 0 0 16 0V8"/><path d="M22 26v4a8 8 0 0 0 16 0v-3"/><circle cx="38" cy="23" r="4" fill="#fff"/><circle cx="14" cy="8" r="1.6" fill="#fff"/><circle cx="30" cy="8" r="1.6" fill="#fff"/></svg></span><span><b>White Coat Academy</b></span></a><button id="mb" aria-label="Menu"><span></span><span></span><span></span></button></header><nav id="nav" hidden></nav><main id="app"><div id="boot" style="padding:40px 16px;text-align:center;color:#5b6f82"><div class="sp"></div>Loading…</div></main>
 <script>if(location.hash&&location.hash!=="#/"){var bb=document.getElementById("boot");bb.style.cssText="padding:40px 16px;text-align:center;color:#5b6f82";bb.innerHTML='<div class="sp"></div>Loading…'}function sh(m){var b=document.getElementById("boot");if(b)b.innerHTML+="<p><b>Error:</b> "+m+"</p>"}addEventListener("error",function(e){sh(e.message)});addEventListener("unhandledrejection",function(e){sh((e.reason&&e.reason.message)||e.reason)});setTimeout(function(){var b=document.getElementById("boot");if(b)b.insertAdjacentHTML("afterbegin","<p>Still loading. Check your internet connection and refresh. If this stays, the page could not start (Firebase settings or domain not set).</p>")},12000)</script><footer id="ft">© White Coat Academy</footer>
@@ -202,7 +227,7 @@ const l=document.createElement("link");l.rel="manifest";l.href=URL.createObjectU
 const a=document.createElement("link");a.rel="apple-touch-icon";a.href=draw(180,.56);document.head.append(a);
 }catch(e){}})();
 const R={
-"":()=>`<div id="ap"></div>${me?.name?`<p class="hi">Assalam o Alaikum, ${esc(String(me.name).split(" ")[0])}</p>`:""}<section id="cx"><div class="t"><img alt=""><div><h2>Clario</h2><p>Your personal AI tutor. Stuck on a concept? Ask.</p></div></div><button class="q">Why is mitochondria called the powerhouse?</button><button class="q">Difference between mitosis and meiosis?</button><button class="go">Ask Clario</button></section><a id="res" class="card" hidden></a><div class="tiles"><a class="sc c5" href="#/lectures"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 5 4-5 4z"/></svg></i>Lectures<small>Watch topic by topic</small></a><a class="sc c1" href="#/read"><i><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></i>Read<small>Study by chapter</small></a><a class="sc c2" href="#/revise"><i><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg></i>Revise<small>Refresh key points</small></a><a class="sc c3" href="#/practice"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></i>Practice<small>MCQs with explanations</small></a><a class="sc c4" href="#/test"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></i>Test<small>Timed exam practice</small></a><a class="sc c6" href="#/mistakes"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></i>Mistakes<small>Fix your weak areas</small></a></div><div id="an"></div>`,
+"":()=>`${me?.name?`<p class="hi">Assalam-o-Alaikum, ${esc(String(me.name).trim())}</p>`:""}<div class="tiles"><a class="sc c5" href="#/lectures"><i><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 5 4-5 4z"/></svg></i>Lectures<small>Watch topic by topic</small></a><a class="sc c1" href="#/read"><i><svg viewBox="0 0 24 24"><path d="M3 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z"/><path d="M21 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/></svg></i>Read<small>Study by chapter</small></a><a class="sc c2" href="#/revise"><i><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/></svg></i>Revise<small>Refresh key points</small></a><a class="sc c3" href="#/practice"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></i>Practice<small>MCQs with explanations</small></a><a class="sc c4" href="#/test"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></i>Test<small>Timed exam practice</small></a><a class="sc c6" href="#/mistakes"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></i>Mistakes<small>Fix your weak areas</small></a></div><section id="cx"><div class="t"><img alt=""><div><h2>Clario</h2><p>Your personal AI tutor. Stuck on a concept? Ask.</p></div></div><button class="q">Why is mitochondria called the powerhouse?</button><button class="q">Difference between mitosis and meiosis?</button><button class="go">Ask Clario</button></section><a id="res" class="card" hidden></a><div id="ap"></div><div id="an"></div>`,
 pricing:()=>`<h2>Pricing</h2>${price()}<a class="btn" href="#/pay">Buy access</a><p>${esc(gen.refundPolicy||"Refund requests are accepted within 24 hours of activation and reviewed individually. Change of mind alone is not a valid reason. Statutory consumer rights are unaffected.")}</p>`,
 faq:()=>`<h2>FAQs</h2>${(faqs||FAQ0).map(x=>`<details><summary>${esc(x.q)}</summary><p class="body">${esc(x.a)}</p></details>`).join("")}<p>${esc(gen.contact||"")}</p>`,
 streak:()=>`<h2>Study streak</h2><div id="sk" data-page="1"></div>`,
